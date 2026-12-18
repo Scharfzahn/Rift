@@ -1,0 +1,3036 @@
+diff --git a/embedded_resources/web_interface/index.css b/embedded_resources/web_interface/index.css
+index bda7b42..38874a7 100644
+--- a/embedded_resources/web_interface/index.css
++++ b/embedded_resources/web_interface/index.css
+@@ -1,6 +1,8 @@
+ :root {
+-  --color: #ff3ec8;
+-  --background: #242424;
++  /* Rift's own palette (portal cyan on near-black), instead of Bruce's pink/grey. Everything below
++     already references these two variables, so changing them re-themes the whole page. */
++  --color: #46e0ff;
++  --background: #0b0b14;
+   --light-color: color-mix(in srgb, var(--color) 20%, gray 20%);
+ }
+ * {
+diff --git a/embedded_resources/web_interface/index.html b/embedded_resources/web_interface/index.html
+index 5290300..7aeba7b 100644
+--- a/embedded_resources/web_interface/index.html
++++ b/embedded_resources/web_interface/index.html
+@@ -3,7 +3,7 @@
+   <head>
+     <meta charset="UTF-8" />
+     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+-    <title>Bruce</title>
++    <title>Rift</title>
+     <link rel="stylesheet" href="/index.css" />
+     <link rel="stylesheet" href="/theme.css" />
+   </head>
+@@ -12,7 +12,7 @@
+     <div class="container">
+       <div class="header">
+         <div class="title" onclick="Dialog.show('info')">
+-          Bruce [<span class="bruce-version">dev</span>]
++          Rift [<span class="bruce-version">dev</span>]
+         </div>
+         <div class="left-part">
+           <button class="btn-action act-oinput" data-action="serial">
+@@ -610,7 +610,7 @@
+             not allowed. All responsibilities for irresponsible usage of this
+             firmware rest on your fin, sharky.
+           </p>
+-          <p>Sincerely, Bruce.</p>
++          <p>Sincerely, Rift.</p>
+           <p>
+             You can help develop the WebUI interface using
+             <a
+@@ -622,7 +622,7 @@
+             <a
+               href="https://github.com/lshaf/bruce-web-interface"
+               target="_blank"
+-              >Local Bruce WebUI</a
++              >Rift WebUI</a
+             >
+             by <a href="https://github.com/lshaf" target="_blank">lshaf</a>.
+           </p>
+diff --git a/embedded_resources/web_interface/login.html b/embedded_resources/web_interface/login.html
+index f3947c8..f22cb9c 100644
+--- a/embedded_resources/web_interface/login.html
++++ b/embedded_resources/web_interface/login.html
+@@ -4,7 +4,7 @@
+ <head>
+     <meta charset="UTF-8">
+     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+-    <title>Bruce</title>
++    <title>Rift</title>
+     <link rel="stylesheet" href="/index.css">
+     <link rel="stylesheet" href="/theme.css">
+ </head>
+diff --git a/src/core/config.cpp b/src/core/config.cpp
+index e7ceca1..143e0d0 100644
+--- a/src/core/config.cpp
++++ b/src/core/config.cpp
+@@ -69,6 +69,8 @@ JsonDocument BruceConfig::toJson() const {
+     setting["devMode"] = devMode;
+     setting["colorInverted"] = colorInverted;
+     setting["mainMenuStyle"] = mainMenuStyle;
++    setting["riftListLayout"] = riftListLayout;
++    setting["riftFontSet"] = riftFontSet;
+ 
+     setting["badUSBBLEKeyboardLayout"] = badUSBBLEKeyboardLayout;
+     setting["badUSBBLEKeyDelay"] = badUSBBLEKeyDelay;
+@@ -393,6 +395,8 @@ void BruceConfig::fromFile(bool checkFS) {
+         count++;
+         log_e("Fail");
+     }
++    if (!setting["riftListLayout"].isNull()) { riftListLayout = setting["riftListLayout"].as<int>(); }
++    if (!setting["riftFontSet"].isNull()) { riftFontSet = setting["riftFontSet"].as<int>(); }
+ 
+     if (!setting["badUSBBLEKeyboardLayout"].isNull()) {
+         badUSBBLEKeyboardLayout = setting["badUSBBLEKeyboardLayout"].as<int>();
+@@ -800,8 +804,38 @@ void BruceConfig::setMainMenuStyle(int value) {
+ }
+ 
+ void BruceConfig::validateMainMenuStyle() {
+-    if (mainMenuStyle < MAIN_MENU_CAROUSEL || mainMenuStyle > MAIN_MENU_GRID)
+-        mainMenuStyle = MAIN_MENU_CAROUSEL;
++    if (mainMenuStyle < MAIN_MENU_CAROUSEL || mainMenuStyle > MAIN_MENU_RIFT)
++        mainMenuStyle = MAIN_MENU_RIFT;
++}
++
++void BruceConfig::setRiftListLayout(int value) {
++    riftListLayout = value;
++    validateRiftListLayout();
++    saveFile();
++}
++
++void BruceConfig::validateRiftListLayout() {
++    if (riftListLayout < 0 || riftListLayout > 1) riftListLayout = 0;
++}
++
++void BruceConfig::setRiftFontSet(int value) {
++    riftFontSet = value;
++    validateRiftFontSet();
++    saveFile();
++}
++
++void BruceConfig::validateRiftFontSet() {
++    if (riftFontSet < 0 || riftFontSet > 1) riftFontSet = 0;
++}
++
++void BruceConfig::setPriColor(uint16_t value) {
++    priColor = value;
++    saveFile();
++}
++
++void BruceConfig::setSecColor(uint16_t value) {
++    secColor = value;
++    saveFile();
+ }
+ 
+ void BruceConfig::setBadUSBBLEKeyboardLayout(int value) {
+diff --git a/src/core/config.h b/src/core/config.h
+index 72d69eb..25385ef 100644
+--- a/src/core/config.h
++++ b/src/core/config.h
+@@ -19,7 +19,7 @@ enum EvilPortalPasswordMode { FULL_PASSWORD = 0, FIRST_LAST_CHAR = 1, HIDE_PASSW
+ 
+ // How the main menu presents the modules:
+ // CAROUSEL shows one big icon at a time, GRID exposes every module as a selectable cell
+-enum MainMenuStyle { MAIN_MENU_CAROUSEL = 0, MAIN_MENU_GRID = 1 };
++enum MainMenuStyle { MAIN_MENU_CAROUSEL = 0, MAIN_MENU_GRID = 1, MAIN_MENU_RIFT = 2 };
+ 
+ class BruceConfig : public BruceTheme {
+ public:
+@@ -43,7 +43,7 @@ public:
+         bool allowGetCreds;
+     };
+ 
+-    const char *filepath = "/bruce.conf";
++    const char *filepath = "/rift.conf";
+ 
+     //  Settings
+     int dimmerSet = 60;
+@@ -69,9 +69,9 @@ public:
+ #endif
+ 
+     // Wifi
+-    Credential webUI = {"admin", "bruce"};
++    Credential webUI = {"admin", "Rift"};
+     std::vector<String> webUISessions = {}; // FIFO queue of session tokens
+-    WiFiCredential wifiAp = {"BruceNet", "brucenet"};
++    WiFiCredential wifiAp = {"RiftNet", "riftportal"};
+     std::map<String, String> wifi = {};
+     std::set<String> evilWifiNames = {};
+     String wifiMAC = ""; //@IncursioHack
+@@ -98,7 +98,9 @@ public:
+     int devMode = 0;
+ 
+     int colorInverted = DEFAULT_COLOR_INVERTED;
+-    int mainMenuStyle = MAIN_MENU_CAROUSEL;
++    int mainMenuStyle = MAIN_MENU_RIFT;
++    int riftListLayout = 0; // Rift: 0 = vertical rail (a few entries + neighbours), 1 = horizontal (one at a time)
++    int riftFontSet = 0;    // Rift: 0 = "Rift" (Orbitron titles), 1 = "Minimal" (plain sans everywhere)
+     int badUSBBLEKeyboardLayout = 0;
+     uint16_t badUSBBLEKeyDelay = 10;
+     bool badUSBBLEShowOutput = true;
+@@ -106,9 +108,7 @@ public:
+     std::vector<String> disabledMenus = {};
+ 
+     std::vector<QrCodeEntry> qrCodes = {
+-        {"Bruce AP",   "WIFI:T:WPA;S:BruceNet;P:brucenet;;"},
+-        {"Bruce Wiki", "https://github.com/pr3y/Bruce/wiki"},
+-        {"Bruce Site", "https://bruce.computer"            },
++        {"Rift AP",    "WIFI:T:WPA;S:RiftNet;P:riftportal;;"},
+         {"Rickroll",   "https://youtu.be/dQw4w9WgXcQ"      }
+     };
+ 
+@@ -207,6 +207,12 @@ public:
+     void validateColorInverted();
+     void setMainMenuStyle(int value);
+     void validateMainMenuStyle();
++    void setRiftListLayout(int value);
++    void validateRiftListLayout();
++    void setRiftFontSet(int value);
++    void validateRiftFontSet();
++    void setPriColor(uint16_t value);
++    void setSecColor(uint16_t value);
+     void setBadUSBBLEKeyboardLayout(int value);
+     void validateBadUSBBLEKeyboardLayout();
+     void setBadUSBBLEKeyDelay(uint16_t value);
+diff --git a/src/core/configPins.h b/src/core/configPins.h
+index 008aa36..15f60f9 100644
+--- a/src/core/configPins.h
++++ b/src/core/configPins.h
+@@ -199,7 +199,7 @@ public:
+         const char *wiringQrUrl = nullptr;
+     };
+ 
+-    const char *filepath = "/brucePins.conf";
++    const char *filepath = "/riftPins.conf";
+ 
+     // SPI Buses
+ 
+diff --git a/src/core/display.cpp b/src/core/display.cpp
+index d3fe50a..a5ef3e0 100644
+--- a/src/core/display.cpp
++++ b/src/core/display.cpp
+@@ -1,4 +1,6 @@
+ #include "display.h"
++#include "modules/rift/rift_theme.h"
++#include "modules/rift/rift_font.h"
+ #include "hal/power/gauge.h"
+ #include "core/wifi/webInterface.h" // for server
+ #include "core/wifi/wg.h"           //for isConnectedWireguard to print wireguard lock
+@@ -195,43 +197,9 @@ std::vector<String> wrapText(const String &text, int maxCharsPerLine) {
+ void displayRedStripe(const String &text, uint16_t fgcolor, uint16_t bgcolor) {
+     // detect if not running in interactive mode -> show nothing onscreen and return immediately
+     // if (server || isSleeping || isScreenOff) return; // webui is running
+-
+-    int size;
+-    if (fgcolor == bgcolor && fgcolor == TFT_WHITE) fgcolor = TFT_BLACK;
+-
+-    // Calculate max chars per line based on font size
+-    int maxCharsFM = (tftWidth - 2 * BORDER_PAD_X) / (LW * FM);
+-    int maxCharsFP = (tftWidth - 2 * BORDER_PAD_X) / (LW * FP);
+-
+-    // Determine if we need to wrap the text
+-    std::vector<String> wrappedLines;
+-
+-    if (text.length() * LW * FM < (tftWidth - 2 * FM * LW)) {
+-        // Text fits with FM font
+-        size = FM;
+-        wrappedLines = wrapText(text, maxCharsFM);
+-    } else {
+-        // Text needs FP font or larger
+-        size = FP;
+-        wrappedLines = wrapText(text, maxCharsFP);
+-    }
+-
+-    // Line pitch must fit the actual glyph height at this size, or wrapped lines overlap.
+-    int lineHeight = LH * size + 2;
+-    int boxHeight = wrappedLines.size() * lineHeight + 8;
+-
+-    tft.drawPixel(0, 0, 0);
+-    tft.fillRoundRect(
+-        BORDER_PAD_X, tftHeight / 2 - boxHeight / 2, tftWidth - 2 * BORDER_PAD_X, boxHeight, 7, bgcolor
+-    );
+-    tft.setTextColor(fgcolor, bgcolor);
+-    tft.setTextSize(size);
+-
+-    // Draw each line centered
+-    int startY = tftHeight / 2 - (wrappedLines.size() * lineHeight) / 2;
+-    for (size_t i = 0; i < wrappedLines.size(); i++) {
+-        tft.drawCentreString(wrappedLines[i], tftWidth / 2, startY + i * lineHeight);
+-    }
++    (void)fgcolor; // Rift's dialog panel always draws white text for contrast; bgcolor still
++                   // carries the meaning (error/warning/info/success) via riftDrawPanel's accent
++    riftDialog(text, bgcolor);
+ }
+ 
+ void drawButton(
+@@ -650,6 +618,7 @@ int loopOptions(
+ 
+             if (!renderedByLambda) {
+                 if (menuType == MENU_TYPE_SUBMENU) drawSubmenu(index, options, subText);
++                else if (menuType == MENU_TYPE_SUBMENU_GRID) riftDrawOverviewGrid(index, options, subText);
+                 else
+                     coord = drawOptions(
+                         index,
+@@ -1073,12 +1042,11 @@ Opt_Coord drawOptions(
+             options[i].w = boxW;
+             options[i].h = FM * LH + 4;
+             // Erase previously highlited element,
+-            if (i == last_index) {
+-                tft.fillRoundRect(boxX + 2, cursorY + 2, boxW - 4, FM * LH + 2, 3, bruceConfig.bgColor);
+-            }
++            if (i == last_index) { tft.fillRect(boxX + 2, cursorY, boxW - 4, FM * LH + 4, bruceConfig.bgColor); }
+             if (i == index) {
++                // Rift: outlined pill instead of Bruce's filled bar
+                 uint16_t highlightColor = options[i].hasColor ? options[i].color : bruceConfig.priColor;
+-                tft.fillRoundRect(boxX + 2, cursorY + 2, boxW - 4, FM * LH + 2, 3, highlightColor);
++                tft.drawRoundRect(boxX + 2, cursorY + 1, boxW - 4, FM * LH + 3, 5, highlightColor);
+             }
+ 
+             if (options[i].selected) tft.setTextColor(selcolor, bgcolor); // if selected, change Text color
+@@ -1101,7 +1069,7 @@ Opt_Coord drawOptions(
+             // Draw text with appropriate colors for selection
+             if (i == index) {
+                 uint16_t highlightColor = options[i].hasColor ? options[i].color : bruceConfig.priColor;
+-                tft.setTextColor(bgcolor, highlightColor);
++                tft.setTextColor(highlightColor, bgcolor);
+             }
+             tft.println(text.substring(0, (boxW - 10) / (LW * FM) - 1));
+ 
+@@ -1150,227 +1118,20 @@ Opt_Coord drawOptions(
+ ** Description:   Função para desenhar e mostrar as opçoes de contexto
+ ***************************************************************************************/
+ void drawSubmenu(int index, std::vector<Option> &options, const char *title) {
+-    drawStatusBar();
+-    int menuSize = options.size();
+-    tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
+-    tft.setTextSize(FP);
+-    tft.drawPixel(0, 0, 0);
+-    tft.fillRect(
+-        BORDER_OFFSET_FROM_SCREEN_EDGE + 1,
+-        STATUS_BAR_HEIGHT,
+-        tftWidth - 2 * (BORDER_OFFSET_FROM_SCREEN_EDGE + 1),
+-        LH * FP,
+-        bruceConfig.bgColor
+-    );
+-    tft.drawString(title, BORDER_PAD_X, STATUS_BAR_HEIGHT);
+-
+-    int selectedTextSize = options[index].label.length() <= tftWidth / (LW * FG) - 1 ? FG : FM;
+-    int selectedTextH = selectedTextSize * LH;
+-    int neighborTextH = FM * LH;
+-    int rowGap = FP * (LH / 2);
+-    int rowPitch = FG * LH + rowGap;
+-    int rowClearH = FG * LH + rowGap;
+-
+-    // Keep the title row intact and center the selected option in the remaining content area.
+-    int contentTop = STATUS_BAR_HEIGHT + LH * FP + 4;
+-    int contentBottom = tftHeight - BORDER_OFFSET_FROM_SCREEN_EDGE - 1;
+-    int middle = contentTop + (contentBottom - contentTop) / 2;
+-
+-    tft.fillRect(
+-        BORDER_OFFSET_FROM_SCREEN_EDGE + 1,
+-        contentTop,
+-        tftWidth - 2 * (BORDER_OFFSET_FROM_SCREEN_EDGE + 1),
+-        contentBottom - contentTop,
+-        bruceConfig.bgColor
+-    );
+-
+-    int spaceAbove = middle - contentTop - neighborTextH / 2;
+-    int spaceBelow = contentBottom - middle - neighborTextH / 2;
+-    int neighborSpaceEachSide = spaceAbove < spaceBelow ? spaceAbove : spaceBelow;
+-    int maxNeighbors = neighborSpaceEachSide > 0 ? neighborSpaceEachSide / rowPitch : 0;
+-    int maxByList = (menuSize - 1) / 2;
+-    int neighbors = maxNeighbors < maxByList ? maxNeighbors : maxByList;
+-    if (neighbors < 0) neighbors = 0;
+-
+-    tft.setTextSize(FM);
+-    for (int k = neighbors; k >= 1; k--) {
+-        int idx = ((index - k) % menuSize + menuSize) % menuSize;
+-        int itemCenterY = middle - k * rowPitch;
+-        int y = itemCenterY - neighborTextH / 2;
+-        tft.setTextColor(options[idx].enabled ? bruceConfig.secColor : TFT_DARKGREY);
+-        tft.fillRect(
+-            BORDER_OFFSET_FROM_SCREEN_EDGE + 1,
+-            itemCenterY - rowClearH / 2,
+-            tftWidth - 2 * (BORDER_OFFSET_FROM_SCREEN_EDGE + 1),
+-            rowClearH,
+-            bruceConfig.bgColor
+-        );
+-        tft.drawCentreString(options[idx].label, tftWidth / 2, y, SMOOTH_FONT);
+-    }
+-
+-    // Selected item
+-    tft.setTextSize(selectedTextSize);
+-    tft.setTextColor(options[index].enabled ? bruceConfig.priColor : TFT_DARKGREY);
+-    tft.fillRect(
+-        BORDER_OFFSET_FROM_SCREEN_EDGE + 1,
+-        middle - rowClearH / 2,
+-        tftWidth - 2 * (BORDER_OFFSET_FROM_SCREEN_EDGE + 1),
+-        rowClearH,
+-        bruceConfig.bgColor
+-    );
+-    tft.drawCentreString(options[index].label, tftWidth / 2, middle - selectedTextH / 2, SMOOTH_FONT);
+-    tft.drawFastHLine(
+-        tftWidth / 2 - strlen(options[index].label.c_str()) * selectedTextSize * LW / 2,
+-        middle + selectedTextH / 2 + 1,
+-        strlen(options[index].label.c_str()) * selectedTextSize * LW,
+-        bruceConfig.priColor
+-    );
+-
+-    tft.setTextSize(FM);
+-    for (int k = 1; k <= neighbors; k++) {
+-        int idx = (index + k) % menuSize;
+-        int itemCenterY = middle + k * rowPitch;
+-        int y = itemCenterY - neighborTextH / 2;
+-        tft.setTextColor(options[idx].enabled ? bruceConfig.secColor : TFT_DARKGREY);
+-        tft.fillRect(
+-            BORDER_OFFSET_FROM_SCREEN_EDGE + 1,
+-            itemCenterY - rowClearH / 2,
+-            tftWidth - 2 * (BORDER_OFFSET_FROM_SCREEN_EDGE + 1),
+-            rowClearH,
+-            bruceConfig.bgColor
+-        );
+-        tft.drawCentreString(options[idx].label, tftWidth / 2, y, SMOOTH_FONT);
+-    }
+-
+-    tft.fillRect(
+-        tftWidth - BORDER_OFFSET_FROM_SCREEN_EDGE,
+-        0,
+-        BORDER_OFFSET_FROM_SCREEN_EDGE,
+-        tftHeight,
+-        bruceConfig.bgColor
+-    );
+-    tft.fillRect(
+-        tftWidth - BORDER_OFFSET_FROM_SCREEN_EDGE,
+-        index * tftHeight / menuSize,
+-        BORDER_OFFSET_FROM_SCREEN_EDGE,
+-        tftHeight / menuSize,
+-        bruceConfig.priColor
+-    );
+-
+-#if defined(HAS_TOUCH)
+-    tft.setTextColor(getColorVariation(bruceConfig.priColor), bruceConfig.bgColor);
+-    // Top-right, matching the "[ x ]" loopOptions()/drawOptions() draw for regular lists, and matching
+-    // where touchHeatMap() (utils.cpp) now maps the EscPress zone.
+-    int escW = 5 * LW * FM + 4;
+-    tft.drawString(
+-        "[ x ]", tftWidth - BORDER_OFFSET_FROM_SCREEN_EDGE - 2 - escW, BORDER_OFFSET_FROM_SCREEN_EDGE + 2, 1
+-    );
+-    TouchFooter();
+-#endif
++    riftDrawSubmenu(index, options, title); // Rift design
+ }
+ 
+ void drawStatusBar() {
++    // Rift status bar: WiFi symbol (left), RIFT (middle), battery (right)
+     uint8_t bat = getBattery();
+-    if (bat > 0) drawBatteryStatus(bat);
+-
+-    if (bruceConfig.theme.border) {
+-        tft.drawRoundRect(
+-            BORDER_OFFSET_FROM_SCREEN_EDGE,
+-            BORDER_OFFSET_FROM_SCREEN_EDGE,
+-            tftWidth - 2 * BORDER_OFFSET_FROM_SCREEN_EDGE,
+-            tftHeight - 2 * BORDER_OFFSET_FROM_SCREEN_EDGE,
+-            5,
+-            bruceConfig.priColor
+-        );
+-        tft.drawLine(
+-            BORDER_OFFSET_FROM_SCREEN_EDGE,
+-            STATUS_BAR_HEIGHT - 5,
+-            tftWidth - BORDER_OFFSET_FROM_SCREEN_EDGE - 1,
+-            STATUS_BAR_HEIGHT - 5,
+-            bruceConfig.priColor
+-        );
+-    }
+-
+-    if (clock_set) {
+-        setTftDisplay(BORDER_PAD_X, BORDER_PAD_X, bruceConfig.priColor, FP, bruceConfig.bgColor);
+-        tft.fillRect(BORDER_PAD_X, BORDER_PAD_X, LW * FP * 10, LH * FP, bruceConfig.bgColor);
+-#if defined(HAS_RTC)
+-        updateTimeStr(_rtc.getTimeStruct());
+-#else
+-        updateTimeStr(rtc.getTimeStruct());
+-#endif
+-        tft.print(timeStr);
+-    } else {
+-        setTftDisplay(BORDER_PAD_X, BORDER_PAD_X, bruceConfig.priColor, FP, bruceConfig.bgColor);
+-        tft.print("BRUCE " + String(BRUCE_VERSION));
+-    }
+-
+-    int iconCount = 0;
+-    bool showSD = sdcardMounted;
+-    bool showGPS = gpsConnected;
++    bool charging = bat > 0 ? isCharging() : false;
+ #ifdef CONFIG_IDF_TARGET_ESP32P4
+-    bool showWifi = WiFi.isConnected() || WiFi.AP.started();
++    bool wifiOn = WiFi.isConnected() || WiFi.AP.started();
+ #else
+-    bool showWifi = (WiFi.getMode() != 0);
++    bool wifiOn = (WiFi.getMode() != 0);
+ #endif
+-    bool showWeb = isWebUIActive;
+-    bool showBLE = BLEConnected;
+-    bool showWG = isConnectedWireguard;
+-    if (showSD) iconCount++;
+-    if (showGPS) iconCount++;
+-    if (showWifi) iconCount++;
+-    if (showWeb) iconCount++;
+-    if (showBLE) iconCount++;
+-    if (showWG) iconCount++;
+-
+-    if (iconCount > 0) {
+-        // Icon glyphs are fixed-size bitmaps (not text), so they don't scale with FP/FM/FG;
+-        // only their position within the status bar is kept relative.
+-        const int IW = 16;
+-        const int IH = 16;
+-        const int GAP = 6;
+-        int totalW = iconCount * IW + (iconCount - 1) * GAP;
+-        int sx = (tftWidth - totalW) / 2;
+-        int iy = BORDER_OFFSET_FROM_SCREEN_EDGE + 2;
+-        int idx = 0;
+-
+-        if (showSD) {
+-            int x = sx + idx * (IW + GAP);
+-            tft.fillRect(x, iy, IW, IH, bruceConfig.bgColor);
+-            drawSdSmall(x, iy);
+-            idx++;
+-        }
+-        if (showGPS) {
+-            int x = sx + idx * (IW + GAP);
+-            tft.fillRect(x, iy, IW, IH, bruceConfig.bgColor);
+-            drawGpsSmall(x, iy);
+-            idx++;
+-        }
+-        if (showWifi) {
+-            int x = sx + idx * (IW + GAP);
+-            tft.fillRect(x, iy, IW, IH, bruceConfig.bgColor);
+-            drawWifiSmall(x, iy);
+-            idx++;
+-        }
+-        if (showWeb) {
+-            int x = sx + idx * (IW + GAP);
+-            tft.fillRect(x, iy, IW, IH, bruceConfig.bgColor);
+-            drawWebUISmall(x, iy);
+-            idx++;
+-        }
+-        if (showBLE) {
+-            int x = sx + idx * (IW + GAP);
+-            tft.fillRect(x, iy, IW, IH, bruceConfig.bgColor);
+-            drawBLESmall(x, iy);
+-            idx++;
+-        }
+-        if (showWG) {
+-            int x = sx + idx * (IW + GAP);
+-            tft.fillRect(x, iy, IW, IH, bruceConfig.bgColor);
+-            drawWireguardStatus(x, iy);
+-            idx++;
+-        }
+-    }
++    if (bruceConfig.theme.border) riftDrawFrame();
++    riftDrawStatusBar(bat, charging, wifiOn, BLEConnected);
+ }
+ 
+ void drawMainBorder(bool clear) {
+@@ -1398,53 +1159,39 @@ void drawMainBorderWithTitle(const String &title, bool clear) {
+ void printTitle(const String &title) {
+     String t = title;
+     t.toUpperCase();
+-    tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
+-
+-    // Scale down title font if it doesn't fit the screen width
+-    int titleSize = FM;
+-    while (titleSize > FP && (int)(t.length() * titleSize * LW) > tftWidth - 2 * BORDER_PAD_X) {
+-        titleSize--;
+-    }
+ 
+-    tft.setTextSize(titleSize);
+-    tft.setCursor((tftWidth - (t.length() * titleSize * LW)) / 2, BORDER_PAD_Y);
+-    tft.println(t);
++    // Rift's own font (Orbitron), scaled down to DejaVu if it doesn't fit the screen width
++    const int maxW = tftWidth - 2 * BORDER_PAD_X;
++    RiftFont size = RF_TITLE;
++    if (riftTextWidth(t, size) > maxW) size = RF_BODY;
++    if (riftTextWidth(t, size) > maxW) size = RF_SMALL;
++    t = riftFit(t, maxW, size);
+ 
+-    tft.setTextSize(FP);
++    const int w = riftTextWidth(t, size);
++    riftText(t, tftWidth / 2, BORDER_PAD_Y, RA_CENTER, size, bruceConfig.priColor, bruceConfig.bgColor);
++    riftTitleMarks(tftWidth / 2, w, BORDER_PAD_Y + riftFontHeight(size) / 2);
+ }
+ 
+ void printSubtitle(const String &subtitle, bool withLine) {
+-    int16_t cursorX = (tftWidth - (subtitle.length() * FP * LW)) / 2;
+-    tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
+-    tft.setTextSize(FP);
+-
+-    tft.setCursor(cursorX, BORDER_PAD_Y + FM * LH);
+-    tft.println(subtitle);
+-
++    const int y = BORDER_PAD_Y + FM * LH;
++    const int w = riftTextWidth(subtitle, RF_SMALL);
++    riftText(subtitle, tftWidth / 2, y, RA_CENTER, RF_SMALL, bruceConfig.priColor, bruceConfig.bgColor);
+     if (withLine) {
+-        String line = "";
+-        for (byte i = 0; i < subtitle.length(); i++) line += "-";
+-
+-        tft.setCursor(cursorX, tft.getCursorY());
+-        tft.println(line);
++        tft.drawFastHLine(tftWidth / 2 - w / 2, y + riftFontHeight(RF_SMALL) + 1, w, bruceConfig.priColor);
+     }
+ }
+ 
+ void printFootnote(const String &text) {
+-    tft.setTextSize(FP);
+-    tft.drawRightString(text, tftWidth - BORDER_PAD_X, tftHeight - BORDER_PAD_X - FP * LH, SMOOTH_FONT);
++    riftText(
++        text, tftWidth - BORDER_PAD_X, tftHeight - BORDER_PAD_X - riftFontHeight(RF_SMALL), RA_RIGHT, RF_SMALL,
++        bruceConfig.priColor, bruceConfig.bgColor
++    );
+ }
+ 
+ void printCenterFootnote(const String &text) {
+-    tft.fillRect(
+-        BORDER_PAD_X,
+-        tftHeight - BORDER_PAD_X - FP * LH,
+-        tftWidth - 2 * BORDER_PAD_X,
+-        FP * LH,
+-        bruceConfig.bgColor
+-    );
+-    tft.setTextSize(FP);
+-    tft.drawCentreString(text, tftWidth / 2, tftHeight - BORDER_PAD_X - FP * LH, SMOOTH_FONT);
++    const int y = tftHeight - BORDER_PAD_X - riftFontHeight(RF_SMALL);
++    tft.fillRect(BORDER_PAD_X, y, tftWidth - 2 * BORDER_PAD_X, riftFontHeight(RF_SMALL) + 2, bruceConfig.bgColor);
++    riftText(text, tftWidth / 2, y, RA_CENTER, RF_SMALL, bruceConfig.priColor, bruceConfig.bgColor);
+ }
+ 
+ void drawBatteryStatus(uint8_t bat) {
+@@ -1479,22 +1226,7 @@ void drawBatteryStatus(uint8_t bat) {
+         tft.drawRightString((bat == 100 ? "" : " ") + String(bat) + "%", battX - textGap, textY, 1);
+     }
+ 
+-    tft.drawRoundRect(battX, battY, battW, battH, 2, color);
+-    tft.fillRoundRect(battX + insetX, battY + insetY, barW * bat / 100, barH, 1, barcolor);
+-    tft.drawLine(
+-        battX + insetX + barW / 3,
+-        battY + insetY,
+-        battX + insetX + barW / 3,
+-        battY + insetY + barH,
+-        bruceConfig.bgColor
+-    );
+-    tft.drawLine(
+-        battX + insetX + 2 * barW / 3,
+-        battY + insetY,
+-        battX + insetX + 2 * barW / 3,
+-        battY + insetY + barH,
+-        bruceConfig.bgColor
+-    );
++    riftDrawBatteryIcon(battX, battY, battW, battH, bat, barcolor); // Rift battery
+ }
+ 
+ void drawWireguardStatus(int x, int y) {
+diff --git a/src/core/display.h b/src/core/display.h
+index 0345168..16bb2b8 100644
+--- a/src/core/display.h
++++ b/src/core/display.h
+@@ -14,6 +14,10 @@
+ #define MENU_TYPE_MAIN 0
+ #define MENU_TYPE_SUBMENU 1
+ #define MENU_TYPE_REGULAR 2
++// Rift: like MENU_TYPE_SUBMENU, but renders every entry on screen at once (riftDrawOverviewGrid())
++// instead of 1-3 at a time -- for small, fixed lists where an overview matters more than big type
++// (e.g. BLE Spam's attack-type list, Universal Remotes' category list).
++#define MENU_TYPE_SUBMENU_GRID 3
+ 
+ // Columns of the main menu grid layout, set by MainMenu::begin().
+ // 0 means the carousel layout is active and navigation stays linear.
+diff --git a/src/core/main_menu.cpp b/src/core/main_menu.cpp
+index 7420b9e..b6c98db 100644
+--- a/src/core/main_menu.cpp
++++ b/src/core/main_menu.cpp
+@@ -1,36 +1,31 @@
+ #include "main_menu.h"
+ #include "display.h"
++#include "modules/rift/rift_theme.h"
+ #include "utils.h"
+ #include <globals.h>
+ 
+ MainMenu::MainMenu() {
++    // Rift main menu: grouped by what you do, not by chip. Radios that need add-on hardware live in "Modules".
++    keysEntry.setAction(riftKeysMenu);
++    modulesEntry.setAction([this]() { modulesMenu(); });
++
+     _menuItems = {
+-        &wifiMenu,
+-        &bleMenu,
+-        &rfMenu,
+-        &nrf24Menu,
+-#if !defined(LITE_VERSION)
+-        &loraMenu,
+-#endif
+-#if !defined(LITE_VERSION)
+-        &fmMenu,
++        &riftMenu,   // Play
++        &irMenu,     // Remote
++#if defined(T_EMBED_1101)
++        &rfMenu,     // RF: the CC1101 is built into the T-Embed CC1101, so it gets its own entry
+ #endif
+-        &irMenu,
+-#if !defined(LITE_VERSION)
+-        &ethernetMenu,
+-#endif
+-        &gpsMenu,
+-        &rfidMenu,
+-        &fileMenu,
++        &wifiMenu,   // Net
++        &bleMenu,    // Link
++        &keysEntry,  // Keys
++        &fileMenu,   // Files
+ #if !defined(LITE_VERSION) && !defined(DISABLE_INTERPRETER)
+-        &scriptsMenu,
++        &scriptsMenu, // Scripts
+ #endif
+-        &clockMenu,
+-        &othersMenu,
+-#if !defined(LITE_VERSION)
+-        &wireToolsMenu,
+-#endif
+-        &configMenu,
++        &clockMenu,  // Clock
++        &othersMenu, // Tools
++        &modulesEntry, // Modules
++        &configMenu, // Setup
+     };
+ 
+     _totalItems = _menuItems.size();
+@@ -74,6 +69,17 @@ void MainMenu::begin(void) {
+         };
+     }
+ 
++    if (bruceConfig.mainMenuStyle == MAIN_MENU_RIFT) {
++        // Rift style: orbit of entries around the selected one (icon, name and description)
++        renderItem = [](void *menuItem, bool shouldRender) {
++            if (!shouldRender) return false;
++            drawMainBorder(false);
++            int idx = mainMenu.gridIndexOf(static_cast<MenuItemInterface *>(menuItem));
++            riftDrawMainOrbit(idx, options);
++            return true;
++        };
++    }
++
+     std::vector<String> l = bruceConfig.disabledMenus;
+     for (int i = 0; i < _totalItems; i++) {
+         String itemName = _menuItems[i]->getName();
+@@ -344,3 +350,35 @@ RESTART: // using gotos to avoid stackoverflow after many choices
+     bruceConfig.saveFile();
+     if (!returnToMenu) goto RESTART;
+ }
++
++/*********************************************************************
++**  Function: modulesMenu
++**  Rift: hardware add-ons (not built into the device itself)
++**********************************************************************/
++void MainMenu::modulesMenu() {
++    int selected = 0;
++    while (true) {
++        bool back = false;
++        options = {
++#if !defined(T_EMBED_1101)
++            {"RF",       [this]() { rfMenu.optionsMenu(); }   },
++#endif
++            {"NRF24",    [this]() { nrf24Menu.optionsMenu(); }},
++#if !defined(LITE_VERSION)
++            {"LoRa",     [this]() { loraMenu.optionsMenu(); } },
++            {"FM",       [this]() { fmMenu.optionsMenu(); }   },
++            {"Ethernet", [this]() { ethernetMenu.optionsMenu(); }},
++#endif
++            {"GPS",      [this]() { gpsMenu.optionsMenu(); }  },
++            {"RFID",     [this]() { rfidMenu.optionsMenu(); } },
++#if !defined(LITE_VERSION)
++            {"Wire Tools", [this]() { wireToolsMenu.optionsMenu(); }},
++#endif
++        };
++        const int n = (int)options.size();
++        options.push_back({"Back", [&]() { back = true; }});
++        selected = loopOptions(options, MENU_TYPE_SUBMENU, "Modules", selected);
++        if (back || selected < 0 || selected >= n) return;
++        if (returnToMenu) return; // "Main Menu" was chosen inside a module
++    }
++}
+diff --git a/src/core/main_menu.h b/src/core/main_menu.h
+index e8ba931..cb59849 100644
+--- a/src/core/main_menu.h
++++ b/src/core/main_menu.h
+@@ -17,6 +17,7 @@
+ #include "menu_items/OthersMenu.h"
+ #include "menu_items/RFIDMenu.h"
+ #include "menu_items/RFMenu.h"
++#include "menu_items/RiftMenu.h"
+ #include "menu_items/ScriptsMenu.h"
+ #include "menu_items/WifiMenu.h"
+ #include "menu_items/WireToolsMenu.h"
+@@ -34,6 +35,9 @@ public:
+     OthersMenu othersMenu;
+     RFIDMenu rfidMenu;
+     RFMenu rfMenu;
++    RiftMenu riftMenu;
++    RiftEntry keysEntry{"Keys"};
++    RiftEntry modulesEntry{"Modules"};
+     ScriptsMenu scriptsMenu;
+     WifiMenu wifiMenu;
+ #if !defined(LITE_VERSION)
+@@ -46,6 +50,7 @@ public:
+     ~MainMenu();
+ 
+     void begin(void);
++    void modulesMenu(); // add-on hardware modules (RF, NRF24, LoRa, FM, Ethernet, GPS, RFID, wire tools)
+     std::vector<MenuItemInterface *> getItems(void) { return _menuItems; }
+     void hideAppsMenu();
+ 
+diff --git a/src/core/menu_items/BleMenu.cpp b/src/core/menu_items/BleMenu.cpp
+index ed144ba..4f8fa78 100644
+--- a/src/core/menu_items/BleMenu.cpp
++++ b/src/core/menu_items/BleMenu.cpp
+@@ -28,7 +28,7 @@ void BleMenu::optionsMenu() {
+     options.push_back({"Media Cmds", [=]() { MediaCommands(hid_ble, true); }});
+     options.push_back({"BLE Scan", ble_scan});
+     options.push_back({"iBeacon", [=]() {
+-                           ibeacon("Bruce", "e4c159a0-8c82-11e6-bdf4-0800200c9a66", 0x004C);
++                           ibeacon("Rift", "e4c159a0-8c82-11e6-bdf4-0800200c9a66", 0x004C);
+                        }});
+     options.push_back({"Bad BLE", [=]() { ducky_setup(hid_ble, true); }});
+     options.push_back({"BLE Keyboard", [=]() { ducky_keyboard(hid_ble, true); }});
+diff --git a/src/core/menu_items/ConfigMenu.cpp b/src/core/menu_items/ConfigMenu.cpp
+index 6e44fd4..c8a7d62 100644
+--- a/src/core/menu_items/ConfigMenu.cpp
++++ b/src/core/menu_items/ConfigMenu.cpp
+@@ -1,3 +1,5 @@
++#include "modules/rift/rift_apps.h"
++#include "modules/rift/rift_settings.h"
+ #include "ConfigMenu.h"
+ #include "../mykeyboard.h"
+ #include "core/display.h"
+@@ -25,6 +27,7 @@ void ConfigMenu::optionsMenu() {
+ 
+         std::vector<Option> localOptions = {
+             {"Display & UI",  [this]() { displayUIMenu(); }},
++            {"Colors",        []() { riftColorsMenu(); }    },
+ #ifdef HAS_RGB_LED
+             {"LED Config",    [this]() { ledMenu(); }      },
+ #endif
+@@ -35,20 +38,15 @@ void ConfigMenu::optionsMenu() {
+             {"Power",         [this]() { powerMenu(); }    },
+         };
+ 
+-#if !defined(LITE_VERSION)
+-        if (!appStoreInstalled()) {
+-            localOptions.push_back({"Install App Store", []() { installAppStoreJS(); }});
+-        }
+-#endif
+ 
+         if (bruceConfig.devMode) {
+             localOptions.push_back({"Dev Mode", [this]() { devMenu(); }});
+         }
+ 
+-        localOptions.push_back({"About", showDeviceInfo});
++        localOptions.push_back({"Info", riftInfo});
+         localOptions.push_back({"Main Menu", []() {}});
+ 
+-        int selected = loopOptions(localOptions, MENU_TYPE_SUBMENU, "Config");
++        int selected = loopOptions(localOptions, MENU_TYPE_SUBMENU, "Setup");
+ 
+         // Exit to Main Menu only if user pressed Back
+         if (selected == -1 || selected == localOptions.size() - 1) { return; }
+@@ -67,8 +65,8 @@ void ConfigMenu::displayUIMenu() {
+             {"Dim Time",    [this]() { setDimmerTimeMenu(); }               },
+             {"Orientation", [this]() { lambdaHelper(gsetRotation, true)(); }},
+             {"Menu Layout", [this]() { setMainMenuStyleMenu(); }            },
+-            {"UI Color",    [this]() { setUIColor(); }                      },
+-            {"UI Theme",    [this]() { setTheme(); }                        },
++            {"List Layout", []() { riftListLayoutMenu(); }                  },
++            {"Font",        []() { riftFontMenu(); }                        },
+ #if defined(HAS_RESISTIVE_TOUCH)
+             {"Calibrate Touch", []() { calibrateTouch(); }                  },
+ #endif
+diff --git a/src/core/menu_items/ConfigMenu.h b/src/core/menu_items/ConfigMenu.h
+index 1854faa..b5d0943 100644
+--- a/src/core/menu_items/ConfigMenu.h
++++ b/src/core/menu_items/ConfigMenu.h
+@@ -5,7 +5,7 @@
+ 
+ class ConfigMenu : public MenuItemInterface {
+ public:
+-    ConfigMenu() : MenuItemInterface("Config") {}
++    ConfigMenu() : MenuItemInterface("Setup") {}
+ 
+     void optionsMenu(void);
+     void drawIcon(float scale);
+diff --git a/src/core/menu_items/IRMenu.cpp b/src/core/menu_items/IRMenu.cpp
+index 292c4e0..f04e54f 100644
+--- a/src/core/menu_items/IRMenu.cpp
++++ b/src/core/menu_items/IRMenu.cpp
+@@ -6,6 +6,7 @@
+ #include "modules/ir/custom_ir.h"
+ #include "modules/ir/ir_jammer.h"
+ #include "modules/ir/ir_read.h"
++#include "modules/rift/rift_universal.h"
+ #if defined(ARDUINO_M5STICK_S3)
+ #include <M5Unified.h>
+ #endif
+@@ -15,6 +16,7 @@ void IRMenu::optionsMenu() {
+     M5.Power.setExtOutput(true); // ENABLE 5V OUTPUT
+ #endif
+     options = {
++        {"Universal Remotes", riftUniversalRemotes},
+         {"TV-B-Gone", StartTvBGone              },
+         {"Custom IR", otherIRcodes              },
+         {"IR Read",   [=]() { IrRead(); }       },
+diff --git a/src/core/menu_items/IRMenu.h b/src/core/menu_items/IRMenu.h
+index 966012f..8ceaac7 100644
+--- a/src/core/menu_items/IRMenu.h
++++ b/src/core/menu_items/IRMenu.h
+@@ -5,7 +5,7 @@
+ 
+ class IRMenu : public MenuItemInterface {
+ public:
+-    IRMenu() : MenuItemInterface("IR") {}
++    IRMenu() : MenuItemInterface("Remote") {}
+ 
+     void optionsMenu(void);
+     void drawIcon(float scale);
+diff --git a/src/core/menu_items/OthersMenu.h b/src/core/menu_items/OthersMenu.h
+index 7ffb655..25975da 100644
+--- a/src/core/menu_items/OthersMenu.h
++++ b/src/core/menu_items/OthersMenu.h
+@@ -6,7 +6,7 @@
+ class OthersMenu : public MenuItemInterface {
+ 
+ public:
+-    OthersMenu() : MenuItemInterface("Others") {}
++    OthersMenu() : MenuItemInterface("Tools") {}
+ 
+     void micMenu();
+     void badUsbHidMenu(); // New submenu for BadUSB & HID tools
+diff --git a/src/core/menu_items/ScriptsMenu.h b/src/core/menu_items/ScriptsMenu.h
+index 30e9b1f..28a2d06 100644
+--- a/src/core/menu_items/ScriptsMenu.h
++++ b/src/core/menu_items/ScriptsMenu.h
+@@ -5,7 +5,7 @@
+ 
+ class ScriptsMenu : public MenuItemInterface {
+ public:
+-    ScriptsMenu() : MenuItemInterface("JS Interpreter") {}
++    ScriptsMenu() : MenuItemInterface("Scripts") {}
+ 
+     void optionsMenu();
+     void drawIcon(float scale);
+diff --git a/src/core/menu_items/WifiMenu.cpp b/src/core/menu_items/WifiMenu.cpp
+index 2e6512c..5f31f5c 100644
+--- a/src/core/menu_items/WifiMenu.cpp
++++ b/src/core/menu_items/WifiMenu.cpp
+@@ -102,7 +102,7 @@ void WifiMenu::optionsMenu() {
+                        }});
+     options.push_back({"Wireguard", wg_setup});
+     options.push_back({"Responder", responder});
+-    options.push_back({"Brucegotchi", brucegotchi_start});
++    options.push_back({"Riftgotchi", brucegotchi_start});
+ #if defined(CONFIG_IDF_TARGET_ESP32S3)
+     options.push_back({"WiFite", wifite_menu});
+ #endif
+diff --git a/src/core/mifare_keys_manager.h b/src/core/mifare_keys_manager.h
+index 74fae17..05dcb3b 100644
+--- a/src/core/mifare_keys_manager.h
++++ b/src/core/mifare_keys_manager.h
+@@ -15,8 +15,8 @@
+ class MifareKeysManager {
+ public:
+     // Constants
+-    static constexpr const char *KEYS_PATH = "/BruceRFID/keys.conf";
+-    static constexpr const char *KEYS_DIR = "/BruceRFID";
++    static constexpr const char *KEYS_PATH = "/RiftRFID/keys.conf";
++    static constexpr const char *KEYS_DIR = "/RiftRFID";
+ 
+     // Core operations (work directly on provided std::set reference)
+     static void ensureLoaded(std::set<String> &keys);
+diff --git a/src/core/serial_commands/rfid_commands.cpp b/src/core/serial_commands/rfid_commands.cpp
+index 3ce88d1..825fb68 100644
+--- a/src/core/serial_commands/rfid_commands.cpp
++++ b/src/core/serial_commands/rfid_commands.cpp
+@@ -228,7 +228,7 @@ uint32_t rfidSaveCallback(cmd *c) {
+     if (format == "flipper") {
+         result = _rfid->saveFlipper(filename);
+         if (result == RFIDInterface::NOT_IMPLEMENTED)
+-            serialDevice->println("Flipper format not supported by this module; using Bruce format.");
++            serialDevice->println("Flipper format not supported by this module; using Rift format.");
+     } else {
+         result = _rfid->save(filename);
+     }
+@@ -236,11 +236,11 @@ uint32_t rfidSaveCallback(cmd *c) {
+     return result == RFIDInterface::SUCCESS;
+ }
+ 
+-// rfid loadfile [filepath=/BruceRFID/rfid_dump.rfid]
++// rfid loadfile [filepath=/RiftRFID/rfid_dump.rfid]
+ uint32_t rfidLoadFileCallback(cmd *c) {
+     Command cmd(c);
+     String filepath = cmd.getArgument("filepath").getValue();
+-    if (filepath.length() == 0) filepath = "/BruceRFID/rfid_dump.rfid";
++    if (filepath.length() == 0) filepath = "/RiftRFID/rfid_dump.rfid";
+ 
+     if (!_ensureRfid()) return false;
+ 
+@@ -391,7 +391,7 @@ void createRfidCommands(SimpleCLI *cli) {
+     saveCmd.addPosArg("filename", "rfid_dump");
+     saveCmd.addPosArg("format", "bruce");
+     Command loadFileCmd = cmd.addCommand("loadfile", rfidLoadFileCallback);
+-    loadFileCmd.addPosArg("filepath", "/BruceRFID/rfid_dump.rfid");
++    loadFileCmd.addPosArg("filepath", "/RiftRFID/rfid_dump.rfid");
+     cmd.addBoundlessCommand("ndef", rfidNdefCallback);
+     cmd.addCommand("reset", rfidResetCallback);
+ 
+diff --git a/src/core/serial_commands/util_commands.cpp b/src/core/serial_commands/util_commands.cpp
+index af3650f..79beb62 100644
+--- a/src/core/serial_commands/util_commands.cpp
++++ b/src/core/serial_commands/util_commands.cpp
+@@ -97,7 +97,7 @@ uint32_t freeCallback(cmd *c) {
+ }
+ 
+ uint32_t infoCallback(cmd *c) {
+-    serialDevice->print("Bruce v");
++    serialDevice->print("Rift v");
+     serialDevice->println(BRUCE_VERSION);
+     serialDevice->println(GIT_COMMIT_HASH);
+     serialDevice->print("SDK: ");
+@@ -125,7 +125,7 @@ uint32_t infoCallback(cmd *c) {
+ }
+ 
+ uint32_t helpCallback(cmd *c) {
+-    serialDevice->print("Bruce v");
++    serialDevice->print("Rift v");
+     serialDevice->print(BRUCE_VERSION);
+     serialDevice->print("\nThese shell commands are defined internally.\n");
+ 
+diff --git a/src/core/settings.cpp b/src/core/settings.cpp
+index df8bbcb..4c38fcb 100644
+--- a/src/core/settings.cpp
++++ b/src/core/settings.cpp
+@@ -341,6 +341,9 @@ void setMainMenuStyleMenu() {
+         {"Grid",
+          []() { bruceConfig.setMainMenuStyle(MAIN_MENU_GRID); },
+          bruceConfig.mainMenuStyle == MAIN_MENU_GRID    },
++        {"Rift",
++         []() { bruceConfig.setMainMenuStyle(MAIN_MENU_RIFT); },
++         bruceConfig.mainMenuStyle == MAIN_MENU_RIFT    },
+     };
+     addOptionToMainMenu();
+ 
+@@ -1346,11 +1349,11 @@ void setGpsBaudrateMenu() {
+ **  Handles Menu to set the WiFi AP SSID
+ **********************************************************************/
+ void setWifiApSsidMenu() {
+-    const bool isDefault = bruceConfig.wifiAp.ssid == "BruceNet";
++    const bool isDefault = bruceConfig.wifiAp.ssid == "RiftNet";
+ 
+     options = {
+-        {"Default (BruceNet)",
+-         [=]() { bruceConfig.setWifiApCreds("BruceNet", bruceConfig.wifiAp.pwd); },
++        {"Default (RiftNet)",
++         [=]() { bruceConfig.setWifiApCreds("RiftNet", bruceConfig.wifiAp.pwd); },
+          isDefault                                                                            },
+         {"Custom",
+          [=]() {
+@@ -1371,11 +1374,11 @@ void setWifiApSsidMenu() {
+ **  Handles Menu to set the WiFi AP Password
+ **********************************************************************/
+ void setWifiApPasswordMenu() {
+-    const bool isDefault = bruceConfig.wifiAp.pwd == "brucenet";
++    const bool isDefault = bruceConfig.wifiAp.pwd == "riftportal";
+ 
+     options = {
+-        {"Default (brucenet)",
+-         [=]() { bruceConfig.setWifiApCreds(bruceConfig.wifiAp.ssid, "brucenet"); },
++        {"Default (riftportal)",
++         [=]() { bruceConfig.setWifiApCreds(bruceConfig.wifiAp.ssid, "riftportal"); },
+          isDefault                                                                             },
+         {"Custom",
+          [=]() {
+@@ -1898,7 +1901,7 @@ bool appStoreInstalled() {
+         return false;
+     }
+ 
+-    return fs->exists("/BruceJS/Tools/App Store.bin");
++    return fs->exists("/RiftJS/Tools/App Store.bin");
+ }
+ 
+ #include <HTTPClient.h>
+@@ -1916,16 +1919,16 @@ void installAppStoreJS() {
+         return;
+     }
+ 
+-    if (!fs->exists("/BruceJS")) {
+-        if (!fs->mkdir("/BruceJS")) {
+-            displayWarning("Failed to create /BruceJS directory", true);
++    if (!fs->exists("/RiftJS")) {
++        if (!fs->mkdir("/RiftJS")) {
++            displayWarning("Failed to create /RiftJS directory", true);
+             return;
+         }
+     }
+ 
+-    if (!fs->exists("/BruceJS/Tools")) {
+-        if (!fs->mkdir("/BruceJS/Tools")) {
+-            displayWarning("Failed to create /BruceJS/Tools directory", true);
++    if (!fs->exists("/RiftJS/Tools")) {
++        if (!fs->mkdir("/RiftJS/Tools")) {
++            displayWarning("Failed to create /RiftJS/Tools directory", true);
+             return;
+         }
+     }
+@@ -1939,7 +1942,7 @@ void installAppStoreJS() {
+         return;
+     }
+ 
+-    File file = fs->open("/BruceJS/Tools/App Store.bin", FILE_WRITE);
++    File file = fs->open("/RiftJS/Tools/App Store.bin", FILE_WRITE);
+     if (!file) {
+         displayWarning("Failed to save App Store", true);
+         return;
+@@ -1949,8 +1952,8 @@ void installAppStoreJS() {
+     file.close();
+ 
+     // Check for old App Store.js and delete if found
+-    if (fs->exists("/BruceJS/Tools/App Store.js")) {
+-        fs->remove("/BruceJS/Tools/App Store.js");
++    if (fs->exists("/RiftJS/Tools/App Store.js")) {
++        fs->remove("/RiftJS/Tools/App Store.js");
+     }
+ 
+     displaySuccess("App Store installed", true);
+diff --git a/src/core/startup_app.cpp b/src/core/startup_app.cpp
+index 4663a0d..54ce427 100644
+--- a/src/core/startup_app.cpp
++++ b/src/core/startup_app.cpp
+@@ -26,7 +26,7 @@
+ 
+ StartupApp::StartupApp() {
+ #ifndef LITE_VERSION
+-    _startupApps["Brucegotchi"] = []() { brucegotchi_start(); };
++    _startupApps["Riftgotchi"] = []() { brucegotchi_start(); };
+     _startupApps["Sniffer"] = []() { sniffer_setup(); };
+     _startupApps["GPS Tracker"] = []() { GPSTracker(); };
+     _startupApps["PN532 BLE"] = []() { Pn532ble(); };
+diff --git a/src/core/theme.h b/src/core/theme.h
+index 1e7c94e..4dcb243 100644
+--- a/src/core/theme.h
++++ b/src/core/theme.h
+@@ -3,8 +3,9 @@
+ #include "sd_functions.h"
+ #include <ArduinoJson.h>
+ 
+-#define DEFAULT_PRICOLOR 0xA80F
+-#define DEFAULT_SECCOLOR 0xCB76
++// Rift palette: portal cyan on black, violet as secondary accent
++#define DEFAULT_PRICOLOR 0x471F
++#define DEFAULT_SECCOLOR 0x9A7F
+ 
+ struct themeFiles {
+     String wifi = "";
+@@ -66,7 +67,7 @@ public:
+ 
+     // Theme colors in RGB565 format
+     uint16_t priColor = DEFAULT_PRICOLOR;
+-    uint16_t secColor = DEFAULT_PRICOLOR - 0x2000;
++    uint16_t secColor = DEFAULT_SECCOLOR;
+     uint16_t bgColor = 0x0000;
+ 
+     // UI Color
+diff --git a/src/core/utils.cpp b/src/core/utils.cpp
+index aacdf98..30c7db5 100644
+--- a/src/core/utils.cpp
++++ b/src/core/utils.cpp
+@@ -1,5 +1,6 @@
+ #include "utils.h"
+ #include "core/wifi/wifi_common.h" //to return MAC addr
++#include "modules/rift/rift_theme.h"
+ #include "scrollableTextArea.h"
+ #include <Preferences.h>
+ #include <globals.h>
+@@ -135,7 +136,7 @@ void updateTimeStr(struct tm timeInfo) {
+ void showDeviceInfo() {
+     ScrollableTextArea area = ScrollableTextArea("DEVICE INFO");
+ 
+-    area.addLine("Bruce Version: " + String(BRUCE_VERSION));
++    area.addLine("Rift Version: " RIFT_VERSION);
+     area.addLine("EEPROM size: " + String(EEPROMSIZE));
+     area.addLine("");
+     area.addLine("[MEMORY]");
+diff --git a/src/core/wifi/webInterface.cpp b/src/core/wifi/webInterface.cpp
+index a8679bd..6fe8a97 100644
+--- a/src/core/wifi/webInterface.cpp
++++ b/src/core/wifi/webInterface.cpp
+@@ -25,7 +25,7 @@ const int default_webserverporthttp = 80;
+ IPAddress AP_GATEWAY(172, 0, 0, 1); // Gateway
+ 
+ AsyncWebServer *server = nullptr; // initialise webserver
+-const char *host = "bruce";
++const char *host = "rift";
+ String uploadFolder = "";
+ static bool mdnsRunning = false;
+ 
+@@ -172,7 +172,7 @@ bool checkUserWebAuth(AsyncWebServerRequest *request, bool onFailureReturnLoginP
+     if (request->hasHeader("Cookie")) {
+         const AsyncWebHeader *cookie = request->getHeader("Cookie");
+         String c = cookie->value();
+-        int idx = c.indexOf("BRUCESESSION=");
++        int idx = c.indexOf("RIFTSESSION=");
+         if (idx != -1) {
+             int start = idx + 13;
+             int end = c.indexOf(';', start);
+@@ -287,12 +287,12 @@ void drawWebUiScreen(bool mode_ap) {
+ 
+     if (mode_ap) {
+         tft.setCursor(padX, currentY);
+-        tft.print("Net: BruceNet/brucenet");
++        tft.print("Net: RiftNet/riftportal");
+         currentY += LH * FP + 6;
+     }
+ 
+     tft.setCursor(padX, currentY);
+-    if (mdnsRunning) tft.print("Url: http://bruce.local");
++    if (mdnsRunning) tft.print("Url: http://rift.local");
+     currentY += LH * FP + 6;
+ 
+     tft.setCursor(padX, currentY);
+@@ -349,12 +349,12 @@ void serveWebUIFile(
+     AsyncWebServerResponse *response = nullptr;
+     FS *fs = NULL;
+     if (setupSdCard()) {
+-        if (SD.exists("/BruceWebUI/" + filename)) fs = &SD;
+-    } else if (LittleFS.exists("/BruceWebUI/" + filename)) {
++        if (SD.exists("/RiftWebUI/" + filename)) fs = &SD;
++    } else if (LittleFS.exists("/RiftWebUI/" + filename)) {
+         fs = &LittleFS;
+     }
+     if (fs) {
+-        response = request->beginResponse(*fs, "/BruceWebUI/" + filename, contentType);
++        response = request->beginResponse(*fs, "/RiftWebUI/" + filename, contentType);
+     } else {
+         if (filename == "theme.css") {
+             String css = ":root{--color:" + color565ToWebHex(bruceConfig.priColor) +
+@@ -415,7 +415,7 @@ void configureWebServer() {
+                 String token = generateToken();
+                 AsyncWebServerResponse *response = request->beginResponse(302);
+                 response->addHeader("Location", "/");
+-                response->addHeader("Set-Cookie", "BRUCESESSION=" + token + "; Path=/; HttpOnly");
++                response->addHeader("Set-Cookie", "RIFTSESSION=" + token + "; Path=/; HttpOnly");
+                 request->send(response);
+                 bruceConfig.addWebUISession(token);
+                 return;
+@@ -431,7 +431,7 @@ void configureWebServer() {
+         if (request->hasHeader("Cookie")) {
+             const AsyncWebHeader *cookie = request->getHeader("Cookie");
+             String c = cookie->value();
+-            int idx = c.indexOf("BRUCESESSION=");
++            int idx = c.indexOf("RIFTSESSION=");
+             if (idx != -1) {
+                 int start = idx + 13;
+                 int end = c.indexOf(';', start);
+diff --git a/src/main.cpp b/src/main.cpp
+index eebc4a9..187eca2 100644
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -7,6 +7,7 @@
+ #include "core/serial_commands/cli.h"
+ #include "core/utils.h"
+ #include "current_year.h"
++#include "modules/rift/rift_boot.h"
+ #include "esp32-hal-psram.h"
+ #include "esp_heap_caps.h"
+ #include "esp_task_wdt.h"
+@@ -288,6 +289,9 @@ void boot_screen() {
+  **  Draw boot screen
+  *********************************************************************/
+ void boot_screen_anim() {
++    // Rift: the portal started at power-on; wait for it to finish (zoom into the portal)
++    riftBootFinish();
++    return;
+     boot_screen();
+     int i = millis();
+     // checks for boot.jpg in SD and LittleFS for customization
+@@ -492,15 +496,16 @@ void setup() {
+     tft.init();
+     tft.setRotation(bruceConfigPins.rotation);
+     tft.fillScreen(TFT_BLACK);
+-    // bruceConfig is not read yet.. just to show something on screen due to long boot time
+-    tft.setTextColor(TFT_PURPLE, TFT_BLACK);
+-    tft.drawCentreString("Booting", tft.width() / 2, tft.height() / 2, 1);
+     RAM_LOG("first-display-elem"); // first element drawn on screen
+ 
+     _pre_storage_gpio();
+     begin_storage();
+     RAM_LOG("after-storage"); // bruceConfig/bruceConfigPins loaded from FS
+     begin_tft();
++    // Rift: the rotating portal is the boot screen. It starts only once the saved settings are loaded
++    // and applied, so it is drawn in the chosen orientation and colours from its very first frame,
++    // and then runs in parallel with the rest of the initialisation below.
++    riftBootStart();
+     init_clock();
+     init_led();
+     RAM_LOG("after-tft-clock-led");
+@@ -550,6 +555,8 @@ void setup() {
+     if (!bruceConfig.instantBoot) {
+         boot_screen_anim();
+         startup_sound();
++    } else {
++        riftBootSkip();
+     }
+     if (bruceConfig.wifiAtStartup) {
+         log_i("Loading Wifi at Startup");
+diff --git a/src/modules/ble/BLE_Suite.cpp b/src/modules/ble/BLE_Suite.cpp
+index 27c887d..cf746ef 100644
+--- a/src/modules/ble/BLE_Suite.cpp
++++ b/src/modules/ble/BLE_Suite.cpp
+@@ -362,7 +362,7 @@ void BLEAttackManager::prepareForConnection() {
+         delay(300);
+     }
+ 
+-    BLEStateManager::initBLE("Bruce-Attack", ESP_PWR_LVL_P9);
++    BLEStateManager::initBLE("Rift-Attack", ESP_PWR_LVL_P9);
+     NimBLEDevice::setMTU(250);
+     NimBLEDevice::setSecurityAuth(true, true, true);
+     delay(300);
+@@ -2380,7 +2380,7 @@ MultiConnectionAttack::~MultiConnectionAttack() { cleanup(); }
+ bool MultiConnectionAttack::connectionFloodSingle(NimBLEAddress target, int timeout) {
+     BLEStateManager::deinitBLE(true);
+     delay(100);
+-    std::string floodName = "Bruce-Flooder";
++    std::string floodName = "Rift-Flooder";
+     NimBLEDevice::init(floodName);
+     NimBLEDevice::setPower(ESP_PWR_LVL_P9);
+ 
+@@ -2429,7 +2429,7 @@ bool MultiConnectionAttack::connectionFlood(std::vector<NimBLEAddress> targets,
+ bool MultiConnectionAttack::advertisingSpamSingle(NimBLEAddress target) {
+     BLEStateManager::deinitBLE(true);
+     delay(300);
+-    std::string spamName = "Bruce-Spammer";
++    std::string spamName = "Rift-Spammer";
+     NimBLEDevice::init(spamName);
+     NimBLEDevice::setPower(ESP_PWR_LVL_P9);
+ 
+@@ -2438,7 +2438,7 @@ bool MultiConnectionAttack::advertisingSpamSingle(NimBLEAddress target) {
+ 
+     uint8_t bruceData[] = {0xFF, 0xFF, 'B', 'R', 'U', 'C', 'E'};
+     pAdvertising->setManufacturerData(bruceData, sizeof(bruceData));
+-    pAdvertising->setName("Bruce-Spammer");
++    pAdvertising->setName("Rift-Spammer");
+     pAdvertising->addServiceUUID(NimBLEUUID("12345678-1234-5678-1234-567812345678"));
+ 
+     pAdvertising->start(0);
+@@ -2901,7 +2901,7 @@ bool DoSAttackServiceClass::connectionFlood(NimBLEAddress target) {
+ 
+         BLEStateManager::deinitBLE(true);
+         delay(100);
+-        std::string floodName = "Bruce-Flooder";
++        std::string floodName = "Rift-Flooder";
+         NimBLEDevice::init(floodName);
+         NimBLEDevice::setPower(ESP_PWR_LVL_P9);
+ 
+@@ -2931,7 +2931,7 @@ bool DoSAttackServiceClass::advertisingSpam(NimBLEAddress target) {
+ 
+     BLEStateManager::deinitBLE(true);
+     delay(300);
+-    std::string spamName = "Bruce-Spammer";
++    std::string spamName = "Rift-Spammer";
+     NimBLEDevice::init(spamName);
+     NimBLEDevice::setPower(ESP_PWR_LVL_P9);
+ 
+@@ -2943,7 +2943,7 @@ bool DoSAttackServiceClass::advertisingSpam(NimBLEAddress target) {
+ 
+     uint8_t spamData[] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
+     pAdvertising->setManufacturerData(spamData, sizeof(spamData));
+-    pAdvertising->setName("Bruce-Spammer");
++    pAdvertising->setName("Rift-Spammer");
+     pAdvertising->addServiceUUID(NimBLEUUID("12345678-1234-5678-1234-567812345678"));
+ 
+     const int SPAM_DURATION = 10000;
+@@ -3901,7 +3901,7 @@ static String parseManufacturerData(const std::vector<uint8_t> &payload) {
+ 
+ void BLE_Sniffer() {
+     // FIX: Always init - handles case where stack was deinit'd by another module
+-    BLEStateManager::initBLE("BruceSniffer", ESP_PWR_LVL_P9);
++    BLEStateManager::initBLE("RiftSniffer", ESP_PWR_LVL_P9);
+     NimBLEScan *pScan = nullptr;
+     bool firstRun = true;
+     bool redraw = true;
+@@ -3928,7 +3928,7 @@ void BLE_Sniffer() {
+         bool isSelPressed = check(SelPress);
+         if (isSelPressed && snifferPacketCount == 0) {
+             if (firstRun) {
+-                BLEStateManager::initBLE("BruceSniffer", ESP_PWR_LVL_P9);
++                BLEStateManager::initBLE("RiftSniffer", ESP_PWR_LVL_P9);
+                 pScan = NimBLEDevice::getScan();
+                 if (!pScan) {
+                     displayError("Failed to init scanner");
+@@ -4114,9 +4114,9 @@ void BLE_Sniffer() {
+             }
+ 
+             if (fs && !storageType.isEmpty()) {
+-                if (!fs->exists("/BruceSniffer")) fs->mkdir("/BruceSniffer");
++                if (!fs->exists("/RiftSniffer")) fs->mkdir("/RiftSniffer");
+ 
+-                String filename = "/BruceSniffer/sniffer_" + String(millis()) + ".txt";
++                String filename = "/RiftSniffer/sniffer_" + String(millis()) + ".txt";
+                 File file = fs->open(filename, FILE_WRITE);
+                 if (file) {
+                     file.println("=== BLE SNIFFER CAPTURE ===");
+@@ -4888,7 +4888,7 @@ const char *getScanTitle(int attackIndex) {
+ 
+ void executeAttackWithTargetScan(int attackIndex) {
+     // FIX: Ensure BLE is initialized for the attack
+-    BLEStateManager::initBLE("Bruce-Attack", ESP_PWR_LVL_P9);
++    BLEStateManager::initBLE("Rift-Attack", ESP_PWR_LVL_P9);
+ 
+     String targetInfo = selectTargetFromScan(getScanTitle(attackIndex));
+     if (targetInfo.isEmpty()) return;
+diff --git a/src/modules/ble/ble_sniffer.cpp b/src/modules/ble/ble_sniffer.cpp
+index 496ff9a..5bd8c77 100644
+--- a/src/modules/ble/ble_sniffer.cpp
++++ b/src/modules/ble/ble_sniffer.cpp
+@@ -114,7 +114,7 @@ void BLE_Sniffer() {
+             isCapturing = !isCapturing;
+             if (isCapturing) {
+                 if (firstRun) {
+-                    NimBLEDevice::init("BruceSniffer");
++                    NimBLEDevice::init("RiftSniffer");
+                     vTaskDelay(10 / portTICK_PERIOD_MS);
+                     pSnifferScan = NimBLEDevice::getScan();
+                     if (!pSnifferScan) {
+@@ -295,9 +295,9 @@ void BLE_Sniffer() {
+             }
+ 
+             if (fs && !storageType.isEmpty()) {
+-                if (!fs->exists("/BruceSniffer")) fs->mkdir("/BruceSniffer");
++                if (!fs->exists("/RiftSniffer")) fs->mkdir("/RiftSniffer");
+ 
+-                String filename = "/BruceSniffer/sniffer_" + String(millis()) + ".txt";
++                String filename = "/RiftSniffer/sniffer_" + String(millis()) + ".txt";
+                 File file = fs->open(filename, FILE_WRITE);
+                 if (file) {
+                     file.println("=== BLE SNIFFER CAPTURE ===");
+diff --git a/src/modules/ble/ble_spam.cpp b/src/modules/ble/ble_spam.cpp
+index a702b84..e76cf5a 100644
+--- a/src/modules/ble/ble_spam.cpp
++++ b/src/modules/ble/ble_spam.cpp
+@@ -33,6 +33,8 @@
+ #include "core/display.h"
+ #include "core/mykeyboard.h"
+ #include "core/radio_mem.h"
++#include "modules/rift/rift_font.h"
++#include "modules/rift/rift_theme.h"
+ #include "core/sd_functions.h"
+ #include "core/utils.h"
+ #ifdef CONFIG_BT_NIMBLE_ENABLED
+@@ -640,12 +642,6 @@ struct BleSpamSelection {
+     int device_index = 0;
+ };
+ 
+-struct BleSpamListState {
+-    int cursor = 0;
+-    int scroll = 0;
+-    bool redraw = true;
+-};
+-
+ struct BleSpamRunState {
+     bool adv_active = false;
+     uint32_t next_send_ms = 0;
+@@ -673,16 +669,6 @@ struct BleSpamEditState {
+     BleSpamMacRandMode mac_backup = BLE_SPAM_MAC_EVERY_PACKET;
+ };
+ 
+-struct BleSpamListMetrics {
+-    int list_x = 0;
+-    int list_y = 0;
+-    int list_w = 0;
+-    int list_h = 0;
+-    int row_h = 0;
+-    int visible_rows = 0;
+-    int footer_y = 0;
+-};
+-
+ static const uint32_t BLE_SPAM_STATS_UPDATE_MS = 500;
+ static const uint32_t BLE_SPAM_BLINK_MS = 250;
+ 
+@@ -900,19 +886,6 @@ static uint32_t bleSpamAdjustMs(uint32_t ms, int direction) {
+     return static_cast<uint32_t>(next);
+ }
+ 
+-static BleSpamListMetrics bleSpamGetListMetrics(int footerLines) {
+-    BleSpamListMetrics metrics;
+-    metrics.list_x = 10;
+-    metrics.list_y = BORDER_PAD_Y + FM * LH + 4;
+-    metrics.list_w = tftWidth - 20;
+-    int footer_h = footerLines * (FP * LH + 4);
+-    metrics.footer_y = tftHeight - footer_h - 10;
+-    metrics.list_h = metrics.footer_y - metrics.list_y - 2;
+-    metrics.row_h = max(12, FP * LH + 4);
+-    metrics.visible_rows = max(1, metrics.list_h / metrics.row_h);
+-    return metrics;
+-}
+-
+ static String bleSpamTruncateText(const String &text, int maxWidth) {
+     if (tft.textWidth(text.c_str()) <= maxWidth) return text;
+ 
+@@ -933,88 +906,24 @@ static String bleSpamMakeTitle(const String &title) {
+     return bleSpamTruncateText(title, maxWidth);
+ }
+ 
+-static void bleSpamEnsureScroll(BleSpamListState &state, int itemCount, int visibleRows) {
+-    if (itemCount <= visibleRows) {
+-        state.scroll = 0;
+-        return;
+-    }
+-    if (state.cursor < state.scroll) state.scroll = state.cursor;
+-    if (state.cursor >= state.scroll + visibleRows) state.scroll = state.cursor - visibleRows + 1;
+-}
+-
+-static void bleSpamRenderList(
+-    const String &title, int itemCount, const BleSpamListState &state, const BleSpamListMetrics &metrics,
+-    const std::function<const char *(int)> &labelFn, const char *footer, bool fullRedraw
+-) {
+-    if (fullRedraw) drawMainBorderWithTitle(bleSpamMakeTitle(title));
+-
+-    tft.setTextSize(FP);
+-    tft.fillRect(metrics.list_x, metrics.list_y, metrics.list_w, metrics.list_h, bruceConfig.bgColor);
+-
+-    for (int row = 0; row < metrics.visible_rows; row++) {
+-        int idx = state.scroll + row;
+-        int row_y = metrics.list_y + row * metrics.row_h;
+-        tft.fillRect(metrics.list_x, row_y, metrics.list_w, metrics.row_h, bruceConfig.bgColor);
+-
+-        if (idx >= itemCount) continue;
+-
+-        bool selected = (idx == state.cursor);
+-        uint16_t bg = selected ? bruceConfig.priColor : bruceConfig.bgColor;
+-        uint16_t fg = selected ? bruceConfig.bgColor : bruceConfig.priColor;
+-
+-        tft.fillRect(metrics.list_x, row_y, metrics.list_w, metrics.row_h, bg);
+-        tft.setTextColor(fg, bg);
+-
+-        String line = String(selected ? "> " : "  ") + labelFn(idx);
+-        line = bleSpamTruncateText(line, metrics.list_w - 6);
+-        tft.drawString(line, metrics.list_x + 4, row_y + 2, 1);
+-    }
+-
+-    if (footer != nullptr) {
+-        tft.setTextColor(TFT_DARKGREY, bruceConfig.bgColor);
+-        tft.fillRect(8, metrics.footer_y, tftWidth - 16, FP * LH, bruceConfig.bgColor);
+-        tft.drawCentreString(footer, tftWidth / 2, metrics.footer_y + 2, 1);
+-    }
+-}
+-
++// Rift: picks one of `itemCount` labelled entries, through the same shared submenu every other Rift
++// screen uses (chip grid, rail, whichever list layout is set) instead of BLE Spam's own small plain
++// list. `footer` is unused -- Rift submenus carry no separate footer hint, same as everywhere else.
+ static int bleSpamListLoop(
+     const String &title, int itemCount, int initialIndex, const std::function<const char *(int)> &labelFn,
+-    const char *footer
++    const char *footer, bool overview = false
+ ) {
++    (void)footer;
+     if (itemCount <= 0) return -1;
+-
+-    BleSpamListState state;
+-    state.cursor = (initialIndex >= 0 && initialIndex < itemCount) ? initialIndex : 0;
+-    state.scroll = 0;
+-    state.redraw = true;
+-
+-    BleSpamListMetrics metrics = bleSpamGetListMetrics(1);
+-    bleSpamEnsureScroll(state, itemCount, metrics.visible_rows);
+-    bool layoutDrawn = false;
+-
+-    while (true) {
+-        if (state.redraw) {
+-            bleSpamRenderList(title, itemCount, state, metrics, labelFn, footer, !layoutDrawn);
+-            layoutDrawn = true;
+-            state.redraw = false;
+-        }
+-
+-        if (EscPress && PrevPress) EscPress = false;
+-        if (check(EscPress)) return -1;
+-
+-        if (check(NextPress)) {
+-            state.cursor = (state.cursor + 1) % itemCount;
+-            bleSpamEnsureScroll(state, itemCount, metrics.visible_rows);
+-            state.redraw = true;
+-        } else if (check(PrevPress)) {
+-            state.cursor = (state.cursor + itemCount - 1) % itemCount;
+-            bleSpamEnsureScroll(state, itemCount, metrics.visible_rows);
+-            state.redraw = true;
+-        } else if (check(SelPress)) {
+-            return state.cursor;
+-        }
+-        vTaskDelay(pdMS_TO_TICKS(1));
+-    }
++    std::vector<Option> opts;
++    opts.reserve(itemCount);
++    // loopOptions() always calls options[chosen].operation() on select, before returning the
++    // index -- an empty std::function there would crash, so every entry needs a (no-op) one.
++    for (int i = 0; i < itemCount; i++) opts.push_back({labelFn(i), []() {}});
++    int start = (initialIndex >= 0 && initialIndex < itemCount) ? initialIndex : 0;
++    // `overview`: every entry visible at once (the attack-type list), instead of a few at a time --
++    // the device/message list stays the normal rail submenu, since its length varies a lot.
++    return loopOptions(opts, overview ? MENU_TYPE_SUBMENU_GRID : MENU_TYPE_SUBMENU, title.c_str(), start);
+ }
+ 
+ static int bleSpamGetAttackOptionCount() {
+@@ -1710,7 +1619,7 @@ static String bleSpamFormatMs(uint32_t ms) { return String(ms) + " ms"; }
+ static void bleSpamRenderConfigRows(
+     const BleSpamConfig &config, int cursor, const BleSpamEditState &editState, int startY, int rowH
+ ) {
+-    tft.setTextSize(FP);
++    const uint16_t pri = bruceConfig.priColor, sec = bruceConfig.secColor, bg = bruceConfig.bgColor;
+ 
+     struct RowInfo {
+         const char *label;
+@@ -1727,14 +1636,15 @@ static void bleSpamRenderConfigRows(
+         bool selected = (cursor == i);
+         bool editing = (editState.editing && editState.edit_row == i);
+ 
+-        tft.fillRect(10, rowY, tftWidth - 20, rowH, bruceConfig.bgColor);
+-        uint16_t fg = selected ? TFT_YELLOW : bruceConfig.priColor;
+-        tft.setTextColor(fg, bruceConfig.bgColor);
+-        tft.drawString(rows[i].label, 12, rowY + 2, 1);
++        tft.fillRect(8, rowY, tftWidth - 16, rowH, bg);
++        if (selected) tft.drawRoundRect(10, rowY + 1, tftWidth - 20, max(1, rowH - 3), 5, editing ? sec : pri);
++        uint16_t fg = selected ? pri : sec;
++        const int ty = rowY + (rowH - riftFontHeight(RF_SMALL)) / 2;
++        riftText(rows[i].label, 16, ty, RA_LEFT, RF_SMALL, fg, bg);
+ 
+         String valueText = rows[i].value;
+-        if (editing) valueText = "[ " + valueText + " ]";
+-        tft.drawRightString(valueText, tftWidth - 12, rowY + 2, 1);
++        if (editing) valueText = "< " + valueText + " >";
++        riftText(valueText, tftWidth - 16, ty, RA_RIGHT, RF_SMALL, fg, bg);
+     }
+ }
+ 
+@@ -1764,14 +1674,25 @@ bleSpamConfigScreen(const BleSpamSelection &selection, BleSpamConfig &config, bo
+ 
+             bleSpamRenderConfigRows(config, cursor, editState, rowStart, rowH);
+ 
+-            tft.fillRect(10, startRowY, tftWidth - 20, rowH, bruceConfig.bgColor);
+-            uint16_t startColor = (cursor == 4) ? TFT_YELLOW : bruceConfig.priColor;
+-            tft.setTextColor(startColor, bruceConfig.bgColor);
+-            tft.drawCentreString("[ Start ]", tftWidth / 2, startRowY + 2, 1);
++            // Rift: a proper pill button instead of plain "[ Start ]" text.
++            {
++                const uint16_t pri = bruceConfig.priColor, sec = bruceConfig.secColor, bg = bruceConfig.bgColor;
++                const bool startSel = (cursor == 4);
++                const int pillH = max(1, rowH - 3);
++                tft.fillRect(8, startRowY, tftWidth - 16, rowH, bg);
++                tft.drawRoundRect(10, startRowY + 1, tftWidth - 20, pillH, pillH / 2, startSel ? pri : riftDim());
++                if (startSel) tft.drawRoundRect(11, startRowY + 2, tftWidth - 22, pillH - 2, pillH / 2 - 1, sec);
++                riftText(
++                    "START", tftWidth / 2, startRowY + (rowH - riftFontHeight(RF_BODY)) / 2, RA_CENTER, RF_BODY,
++                    startSel ? pri : sec, bg
++                );
+ 
+-            tft.setTextColor(TFT_DARKGREY, bruceConfig.bgColor);
+-            tft.fillRect(8, footerY, tftWidth - 16, footerH, bruceConfig.bgColor);
+-            tft.drawCentreString("Click=Select  ESC=Back", tftWidth / 2, footerY + 2, 1);
++                tft.fillRect(8, footerY, tftWidth - 16, footerH, bg);
++                riftText(
++                    "Select: choose   Esc: back", tftWidth / 2, footerY + (footerH - riftFontHeight(RF_SMALL)) / 2,
++                    RA_CENTER, RF_SMALL, riftDim(), bg
++                );
++            }
+ 
+             redrawRows = false;
+         }
+@@ -2218,7 +2139,8 @@ static void bleSpamMenuUi() {
+             bleSpamGetAttackOptionCount(),
+             0,
+             [](int idx) { return bleSpamGetAttackLabel(idx); },
+-            "Click=Select  ESC=Back"
++            "Click=Select  ESC=Back",
++            true // overview: see every attack type on screen at once
+         );
+ 
+         if (attackIndex < 0) return;
+diff --git a/src/modules/ble_api/ble_api.cpp b/src/modules/ble_api/ble_api.cpp
+index 9888f57..163724d 100644
+--- a/src/modules/ble_api/ble_api.cpp
++++ b/src/modules/ble_api/ble_api.cpp
+@@ -28,7 +28,7 @@ public:
+ };
+ 
+ void BLE_API::setup() {
+-    NimBLEDevice::init("Bruce");
++    NimBLEDevice::init("Rift");
+     NimBLEDevice::setPower(ESP_PWR_LVL_P9); // 9 dBm, tweak if you want
+ 
+     // Ask for the largest standard ATT MTU. The central still decides the final
+@@ -60,7 +60,7 @@ void BLE_API::setup() {
+     // This keeps the NUS service UUID discoverable, letting the companion app
+     // filter on it during scanning.
+     pAdvertising->enableScanResponse(true);
+-    pAdvertising->setName("Bruce");
++    pAdvertising->setName("Rift");
+     pAdvertising->start();
+ }
+ 
+diff --git a/src/modules/ethernet/ARPSpoofer.cpp b/src/modules/ethernet/ARPSpoofer.cpp
+index fed551c..c8d4f02 100644
+--- a/src/modules/ethernet/ARPSpoofer.cpp
++++ b/src/modules/ethernet/ARPSpoofer.cpp
+@@ -51,16 +51,16 @@ bool ARPSpoofer::arpPCAPfile() {
+     FS *fs;
+     if (setupSdCard()) fs = &SD;
+     else { fs = &LittleFS; }
+-    if (!fs->exists("/BrucePCAP")) fs->mkdir("/BrucePCAP");
++    if (!fs->exists("/RiftPCAP")) fs->mkdir("/RiftPCAP");
+     while (true) {
+-        String filename = "/BrucePCAP/ARP_session_" + String(nf) + ".pcap";
++        String filename = "/RiftPCAP/ARP_session_" + String(nf) + ".pcap";
+         if (fs->exists(filename.c_str())) {
+             // Serial.println(filename);
+             delay(1);
+             nf++;
+         } else break;
+     }
+-    pcapFile = fs->open(String("/BrucePCAP/ARP_session_" + String(nf) + ".pcap").c_str(), FILE_WRITE);
++    pcapFile = fs->open(String("/RiftPCAP/ARP_session_" + String(nf) + ".pcap").c_str(), FILE_WRITE);
+     if (pcapFile) return true;
+     else return false;
+ }
+@@ -82,7 +82,7 @@ void ARPSpoofer::setup(const Host &host, IPAddress gateway) {
+     if (mitm) {
+         tft.setTextSize(FP);
+         // padprintln("Man in The middle Activated");
+-        // padprintln("/BrucePCAP/ARP_session_" + String(nf) + ".pcap");
++        // padprintln("/RiftPCAP/ARP_session_" + String(nf) + ".pcap");
+         Serial.println("Still in development");
+     }
+     padprintln("Tgt:" + host.mac);
+diff --git a/src/modules/ethernet/ARPoisoner.cpp b/src/modules/ethernet/ARPoisoner.cpp
+index 788d235..9241eb8 100644
+--- a/src/modules/ethernet/ARPoisoner.cpp
++++ b/src/modules/ethernet/ARPoisoner.cpp
+@@ -41,9 +41,9 @@ bool ARPoisoner::arpPCAPfile() {
+     FS *fs;
+     if (setupSdCard()) fs = &SD;
+     else { fs = &LittleFS; }
+-    if (!fs->exists("/BrucePCAP")) fs->mkdir("/BrucePCAP");
+-    while (fs->exists(String("/BrucePCAP/ARP_session_" + String(nf++) + ".pcap").c_str())) yield();
+-    pcapFile = fs->open(String("/BrucePCAP/ARP_session_" + String(nf) + ".pcap").c_str(), FILE_WRITE);
++    if (!fs->exists("/RiftPCAP")) fs->mkdir("/RiftPCAP");
++    while (fs->exists(String("/RiftPCAP/ARP_session_" + String(nf++) + ".pcap").c_str())) yield();
++    pcapFile = fs->open(String("/RiftPCAP/ARP_session_" + String(nf) + ".pcap").c_str(), FILE_WRITE);
+     if (pcapFile) return true;
+     else return false;
+ }
+diff --git a/src/modules/fm/fm.cpp b/src/modules/fm/fm.cpp
+index e01a04e..c2864e6 100644
+--- a/src/modules/fm/fm.cpp
++++ b/src/modules/fm/fm.cpp
+@@ -14,7 +14,7 @@ void set_frq(uint16_t frq) { fm_station = frq; }
+ void fm_banner() {
+     tft.fillScreen(bruceConfig.bgColor);
+     tft.setCursor(10, 10);
+-    tft.drawCentreString("~== Bruce Radio ==~", tftWidth / 2, 10, SMOOTH_FONT);
++    tft.drawCentreString("~== Rift Radio ==~", tftWidth / 2, 10, SMOOTH_FONT);
+     delay(500);
+ }
+ 
+@@ -278,7 +278,7 @@ bool fm_setup(bool traffic_alert, bool silent) {
+         radio.setRDSbuffer("Traffic Info");
+     } else {
+         radio.setRDSstation("BruceRadio");
+-        radio.setRDSbuffer("Pwned by Bruce Radio!");
++        radio.setRDSbuffer("Pwned by Rift Radio!");
+     }
+ 
+     if (!silent) {
+diff --git a/src/modules/gps/gps_tracker.cpp b/src/modules/gps/gps_tracker.cpp
+index 60c9b88..ac2cd84 100644
+--- a/src/modules/gps/gps_tracker.cpp
++++ b/src/modules/gps/gps_tracker.cpp
+@@ -189,9 +189,9 @@ void GPSTracker::add_initial_file_data(File file) {
+ void GPSTracker::add_final_file_data() {
+     FS *fs;
+     if (!getFsStorage(fs)) return;
+-    if (filename == "" || !(*fs).exists("/BruceGPS/" + filename)) return;
++    if (filename == "" || !(*fs).exists("/RiftGPS/" + filename)) return;
+ 
+-    File file = (*fs).open("/BruceGPS/" + filename, FILE_APPEND);
++    File file = (*fs).open("/RiftGPS/" + filename, FILE_APPEND);
+ 
+     if (!file) return;
+     file.println("    </trkseg>");
+@@ -211,11 +211,11 @@ void GPSTracker::add_coord() {
+ 
+     if (filename == "") create_filename();
+ 
+-    if (!(*fs).exists("/BruceGPS")) (*fs).mkdir("/BruceGPS");
++    if (!(*fs).exists("/RiftGPS")) (*fs).mkdir("/RiftGPS");
+ 
+     bool is_new_file = false;
+-    if (!(*fs).exists("/BruceGPS/" + filename)) is_new_file = true;
+-    File file = (*fs).open("/BruceGPS/" + filename, is_new_file ? FILE_WRITE : FILE_APPEND);
++    if (!(*fs).exists("/RiftGPS/" + filename)) is_new_file = true;
++    File file = (*fs).open("/RiftGPS/" + filename, is_new_file ? FILE_WRITE : FILE_APPEND);
+ 
+     if (!file) {
+         padprintln("Failed to open file for writing");
+diff --git a/src/modules/gps/wardriving.cpp b/src/modules/gps/wardriving.cpp
+index c857e51..2ea244d 100644
+--- a/src/modules/gps/wardriving.cpp
++++ b/src/modules/gps/wardriving.cpp
+@@ -226,11 +226,11 @@ void Wardriving::scanWiFiBLE() {
+ 
+     if (filename == "") create_filename();
+ 
+-    if (!(*fs).exists("/BruceWardriving")) (*fs).mkdir("/BruceWardriving");
++    if (!(*fs).exists("/RiftWardriving")) (*fs).mkdir("/RiftWardriving");
+ 
+     bool is_new_file = false;
+-    if (!(*fs).exists("/BruceWardriving/" + filename)) is_new_file = true;
+-    File file = (*fs).open("/BruceWardriving/" + filename, is_new_file ? FILE_WRITE : FILE_APPEND);
++    if (!(*fs).exists("/RiftWardriving/" + filename)) is_new_file = true;
++    File file = (*fs).open("/RiftWardriving/" + filename, is_new_file ? FILE_WRITE : FILE_APPEND);
+ 
+     if (!file) {
+         padprintln("Failed to open file for writing");
+@@ -448,10 +448,10 @@ void Wardriving::loadAlertMACs() {
+     FS *fs;
+     if (!getFsStorage(fs)) return;
+ 
+-    if (!(*fs).exists("/BruceWardriving")) (*fs).mkdir("/BruceWardriving");
++    if (!(*fs).exists("/RiftWardriving")) (*fs).mkdir("/RiftWardriving");
+ 
+-    if ((*fs).exists("/BruceWardriving/alert.txt")) {
+-        File alertFile = (*fs).open("/BruceWardriving/alert.txt", FILE_READ);
++    if ((*fs).exists("/RiftWardriving/alert.txt")) {
++        File alertFile = (*fs).open("/RiftWardriving/alert.txt", FILE_READ);
+         if (alertFile) {
+             while (alertFile.available()) {
+                 String line = alertFile.readStringUntil('\n');
+@@ -467,7 +467,7 @@ void Wardriving::loadAlertMACs() {
+         }
+     } else {
+         // Create sample alert file
+-        File alertFile = (*fs).open("/BruceWardriving/alert.txt", FILE_WRITE);
++        File alertFile = (*fs).open("/RiftWardriving/alert.txt", FILE_WRITE);
+         if (alertFile) {
+             alertFile.println("# Alert MAC addresses - one per line");
+             alertFile.println("# Lines starting with # are comments");
+diff --git a/src/modules/gps/wdgwars.cpp b/src/modules/gps/wdgwars.cpp
+index 87b0ffd..a5fa7da 100644
+--- a/src/modules/gps/wdgwars.cpp
++++ b/src/modules/gps/wdgwars.cpp
+@@ -18,7 +18,7 @@ WDGoWars::~WDGoWars() {}
+ 
+ bool WDGoWars::_check_api_key() {
+     if (bruceConfig.wdgwarsApiKey.length() != 64) {
+-        displayError("Set API key in bruce.conf\nGet it at wdgwars.pl", true);
++        displayError("Set API key in rift.conf\nGet it at wdgwars.pl", true);
+         return false;
+     }
+ 
+diff --git a/src/modules/ir/custom_ir.cpp b/src/modules/ir/custom_ir.cpp
+index de8a783..71e7be0 100644
+--- a/src/modules/ir/custom_ir.cpp
++++ b/src/modules/ir/custom_ir.cpp
+@@ -240,11 +240,11 @@ void otherIRcodes() {
+     }
+ 
+     // select a file to tx
+-    if (!(*fs).exists("/BruceIR")) (*fs).mkdir("/BruceIR");
++    if (!(*fs).exists("/RiftIR")) (*fs).mkdir("/RiftIR");
+ 
+     // startPath: remember the last visited folder so the user lands back there
+     // after pressing back in the command list
+-    String startPath = "/BruceIR";
++    String startPath = "/RiftIR";
+ 
+     while (true) {
+         filepath = loopSD(*fs, true, "IR", startPath);
+diff --git a/src/modules/ir/ir_read.cpp b/src/modules/ir/ir_read.cpp
+index 0c609a3..6b44606 100644
+--- a/src/modules/ir/ir_read.cpp
++++ b/src/modules/ir/ir_read.cpp
+@@ -482,9 +482,9 @@ String IrRead::loop_headless(int max_loops) {
+ bool IrRead::write_file(String filename, FS *fs) {
+     if (fs == nullptr) return false;
+ 
+-    if (!(*fs).exists("/BruceIR")) (*fs).mkdir("/BruceIR");
++    if (!(*fs).exists("/RiftIR")) (*fs).mkdir("/RiftIR");
+ 
+-    while ((*fs).exists("/BruceIR/" + filename + ".ir")) {
++    while ((*fs).exists("/RiftIR/" + filename + ".ir")) {
+         int ch = 1;
+         int i = 1;
+ 
+@@ -502,10 +502,10 @@ bool IrRead::write_file(String filename, FS *fs) {
+         switch (ch) {
+             case 1:
+                 filename += "_";
+-                while ((*fs).exists("/BruceIR/" + filename + String(i) + ".ir")) i++;
++                while ((*fs).exists("/RiftIR/" + filename + String(i) + ".ir")) i++;
+                 filename += String(i);
+                 break;
+-            case 2: (*fs).remove("/BruceIR/" + filename + ".ir"); break;
++            case 2: (*fs).remove("/RiftIR/" + filename + ".ir"); break;
+             case 3:
+                 filename = keyboard(filename, 30, "File name:");
+                 if (filename == "\x1B") return false;
+@@ -514,7 +514,7 @@ bool IrRead::write_file(String filename, FS *fs) {
+         }
+     }
+ 
+-    File file = (*fs).open("/BruceIR/" + filename + ".ir", FILE_WRITE);
++    File file = (*fs).open("/RiftIR/" + filename + ".ir", FILE_WRITE);
+ 
+     if (!file) { return false; }
+ 
+diff --git a/src/modules/lora/LoRaRF.cpp b/src/modules/lora/LoRaRF.cpp
+index e188cac..01d0fd9 100644
+--- a/src/modules/lora/LoRaRF.cpp
++++ b/src/modules/lora/LoRaRF.cpp
+@@ -405,7 +405,7 @@ void lorachat() {
+         JsonDocument doc;
+         File file = LittleFS.open("/lora_settings.json", "w");
+         doc["LoRa_Frequency"] = DEFAULT_LORA_FREQUENCY;
+-        doc["LoRa_Name"] = "BruceTest";
++        doc["LoRa_Name"] = "RiftTest";
+         doc["LoRa_Radio"] = DEFAULT_LORA_RADIO;
+         serializeJson(doc, file);
+         file.close();
+diff --git a/src/modules/others/mic.cpp b/src/modules/others/mic.cpp
+index 6409d53..87b40dc 100644
+--- a/src/modules/others/mic.cpp
++++ b/src/modules/others/mic.cpp
+@@ -747,8 +747,8 @@ void mic_record_app() {
+             goto cleanup_and_exit;
+         }
+ 
+-        if (!fs->exists("/BruceMIC")) {
+-            if (!fs->mkdir("/BruceMIC")) {
++        if (!fs->exists("/RiftMIC")) {
++            if (!fs->mkdir("/RiftMIC")) {
+                 displayError("Dir creation failed", true);
+                 goto cleanup_and_exit;
+             }
+@@ -757,7 +757,7 @@ void mic_record_app() {
+         char filename[64];
+         int index = 0;
+         do {
+-            snprintf(filename, sizeof(filename), "/BruceMIC/recording_%d.wav", index++);
++            snprintf(filename, sizeof(filename), "/RiftMIC/recording_%d.wav", index++);
+         } while (fs->exists(filename));
+ 
+         //===== UI CLEANING AND SETUP =====
+diff --git a/src/modules/others/u2f.cpp b/src/modules/others/u2f.cpp
+index 9744acd..1026105 100644
+--- a/src/modules/others/u2f.cpp
++++ b/src/modules/others/u2f.cpp
+@@ -987,9 +987,9 @@ private:
+             mbedtls_x509write_crt_set_version(&crt, MBEDTLS_X509_CRT_VERSION_3);
+             rc = mbedtls_x509write_crt_set_serial_raw(&crt, serialRaw, sizeof(serialRaw));
+             if (rc != 0) break;
+-            rc = mbedtls_x509write_crt_set_subject_name(&crt, "CN=Bruce U2F Attestation,O=BruceDevices,C=US");
++            rc = mbedtls_x509write_crt_set_subject_name(&crt, "CN=Rift U2F Attestation,O=Rift,C=US");
+             if (rc != 0) break;
+-            rc = mbedtls_x509write_crt_set_issuer_name(&crt, "CN=Bruce U2F Attestation,O=BruceDevices,C=US");
++            rc = mbedtls_x509write_crt_set_issuer_name(&crt, "CN=Rift U2F Attestation,O=Rift,C=US");
+             if (rc != 0) break;
+             rc = mbedtls_x509write_crt_set_validity(&crt, "20260101000000", "20360101000000");
+             if (rc != 0) break;
+diff --git a/src/modules/pwnagotchi/pwnagotchi.cpp b/src/modules/pwnagotchi/pwnagotchi.cpp
+index f0eaee5..ef4bde9 100644
+--- a/src/modules/pwnagotchi/pwnagotchi.cpp
++++ b/src/modules/pwnagotchi/pwnagotchi.cpp
+@@ -13,7 +13,7 @@
+ #include <vector>
+ 
+ // ============================================================================
+-// Pwnagotchi-style state machine for Brucegotchi
++// Pwnagotchi-style state machine for Riftgotchi
+ // ============================================================================
+ // Phases mirror the real Pwnagotchi algorithm:
+ //   RECON   → hop all channels to discover APs
+@@ -330,12 +330,12 @@ void brucegotchi_start() {
+     FS *handshakeFs = nullptr;
+     if (setupSdCard()) {
+         isLittleFS = false;
+-        if (!SD.exists("/BrucePCAP")) SD.mkdir("/BrucePCAP");
+-        if (!SD.exists("/BrucePCAP/handshakes")) SD.mkdir("/BrucePCAP/handshakes");
++        if (!SD.exists("/RiftPCAP")) SD.mkdir("/RiftPCAP");
++        if (!SD.exists("/RiftPCAP/handshakes")) SD.mkdir("/RiftPCAP/handshakes");
+         handshakeFs = &SD;
+     } else {
+-        if (!LittleFS.exists("/BrucePCAP")) LittleFS.mkdir("/BrucePCAP");
+-        if (!LittleFS.exists("/BrucePCAP/handshakes")) LittleFS.mkdir("/BrucePCAP/handshakes");
++        if (!LittleFS.exists("/RiftPCAP")) LittleFS.mkdir("/RiftPCAP");
++        if (!LittleFS.exists("/RiftPCAP/handshakes")) LittleFS.mkdir("/RiftPCAP/handshakes");
+         isLittleFS = true;
+         handshakeFs = &LittleFS;
+     }
+diff --git a/src/modules/pwnagotchi/pwngrid.cpp b/src/modules/pwnagotchi/pwngrid.cpp
+index 52a63bb..896c5c1 100644
+--- a/src/modules/pwnagotchi/pwngrid.cpp
++++ b/src/modules/pwnagotchi/pwngrid.cpp
+@@ -100,7 +100,7 @@ esp_err_t pwngridAdvertise(uint8_t channel, const String &face) {
+     String pal_json_str = "";
+ 
+     pal_json["pal"] = true; // Also detect other Palnagotchis
+-    pal_json["name"] = "Bruce";
++    pal_json["name"] = "Rift";
+     pal_json["face"] = face;
+     pal_json["epoch"] = 1;
+     pal_json["grid_version"] = "1.10.3";
+diff --git a/src/modules/pwnagotchi/spam.cpp b/src/modules/pwnagotchi/spam.cpp
+index 73b6744..b433bb9 100644
+--- a/src/modules/pwnagotchi/spam.cpp
++++ b/src/modules/pwnagotchi/spam.cpp
+@@ -291,7 +291,7 @@ void loadFacesAndNames() {
+         faces[i++] = "NOPWND!\n■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■";
+         num_faces = i;
+         i = 0;
+-        names[i++] = "my name is... BRUCE!";
++        names[i++] = "my name is... RIFT!";
+         names[i++] = "Check M5 Bruce Project";
+         names[i++] = "┌∩┐(◣_◢)┌∩┐";
+         names[i++] = "(╯°□°)╯╭╮(XoX)";
+@@ -299,7 +299,7 @@ void loadFacesAndNames() {
+         names[i++] = "System Breached oups";
+         names[i++] = "Unauthorized  Access";
+         names[i++] = "Security  Compromised.. reboot";
+-        names[i++] = "Warning...Bruce's here";
++        names[i++] = "Warning...Rift's here";
+         names[i++] = "Critical Error need reboot";
+         names[i++] = "No more Battery";
+         names[i++] = "Never gonna give you up";
+diff --git a/src/modules/reverseShell/reverseShell.cpp b/src/modules/reverseShell/reverseShell.cpp
+index 0220a24..ecc8370 100644
+--- a/src/modules/reverseShell/reverseShell.cpp
++++ b/src/modules/reverseShell/reverseShell.cpp
+@@ -26,7 +26,7 @@ void ReverseShell() {
+         switch (type) {
+             case WS_EVT_CONNECT:
+                 wsConnected = true;
+-                client->text("Connected to BruceShell!\r\n");
++                client->text("Connected to RiftShell!\r\n");
+                 break;
+ 
+             case WS_EVT_DISCONNECT: wsConnected = false; break;
+@@ -88,12 +88,12 @@ void ReverseShell() {
+     }
+ 
+     // ── AP Password: bruce ─────────────────────────────────────
+-    if (!WiFi.softAP("BruceShell", "bruce")) {
++    if (!WiFi.softAP("RiftShell", "bruce")) {
+         tft.println("Failed to start AP");
+         return;
+     }
+ 
+-    tft.println("Wi-Fi AP Started: BruceShell (pass: bruce)");
++    tft.println("Wi-Fi AP Started: RiftShell (pass: bruce)");
+     tft.println("IP: " + apGateway.toString());
+ 
+     tcpServer.begin();
+@@ -108,7 +108,7 @@ void ReverseShell() {
+             <!DOCTYPE html>
+             <html>
+             <head>
+-                <title>BruceShell</title>
++                <title>RiftShell</title>
+                 <style>
+                     body { background: #0a0a1a; color: #00ff41; font-family: 'Courier New', monospace; margin: 0; padding: 20px; }
+                     .container { max-width: 800px; margin: auto; }
+@@ -124,14 +124,14 @@ void ReverseShell() {
+             </head>
+             <body>
+                 <div class="container">
+-                    <h1>🔴 BruceShell <span id="statusDot" class="status offline"></span> <span id="statusText">Offline</span></h1>
++                    <h1>🔴 RiftShell <span id="statusDot" class="status offline"></span> <span id="statusText">Offline</span></h1>
+                     <p>IP: 192.168.4.1 | Port: 23</p>
+                     <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                         <input type="text" id="cmd" placeholder="Enter command..." onkeyup="if(event.keyCode==13) sendCommand();" autofocus>
+                         <button onclick="sendCommand();">Execute</button>
+                         <button onclick="clearOutput();">Clear</button>
+                     </div>
+-                    <div id="output">~ BruceShell\n~ Connected: Waiting for shell...</div>
++                    <div id="output">~ RiftShell\n~ Connected: Waiting for shell...</div>
+                     <div class="footer">Connect via WebSocket ws://192.168.4.1/ws</div>
+                 </div>
+                 <script>
+@@ -181,7 +181,7 @@ void ReverseShell() {
+             tcpClient = tcpServer.accept();
+             if (tcpClient) {
+                 tft.println("Client connected.");
+-                tcpClient.println("~Welcome to BruceShell.");
++                tcpClient.println("~Welcome to RiftShell.");
+                 tcpClient.println("~Developed by Fourier & Ninja-jr");
+                 tcpClient.println("~Type 'help' for available commands");
+                 shellConnected = true;
+diff --git a/src/modules/rf/rf_protopirate.cpp b/src/modules/rf/rf_protopirate.cpp
+index 52617f1..79ba630 100644
+--- a/src/modules/rf/rf_protopirate.cpp
++++ b/src/modules/rf/rf_protopirate.cpp
+@@ -199,7 +199,7 @@ class ProtoPirate {
+         }
+         FS *fs = nullptr;
+         if (!getFsStorage(fs)) return;
+-        File file = createNewFile(fs, "/BruceRF/ProtoPirate", String(name) + ".sub");
++        File file = createNewFile(fs, "/RiftRF/ProtoPirate", String(name) + ".sub");
+         if (!file) {
+             displayError("Cannot create file", true);
+             return;
+@@ -710,14 +710,14 @@ public:
+             else if (action == 4) {
+                 JsonDocument catalogue;
+                 if (!response(rf_protocol_catalog_json(), catalogue)) continue;
+-                String text = "Shared Bruce beta + ProtoPirate protocols\nEmulation enabled by default\n\n";
++                String text = "Shared Rift beta + ProtoPirate protocols\nEmulation enabled by default\n\n";
+                 for (JsonObject p : catalogue["protocols"].as<JsonArray>())
+                     text += String(p["name"] | "") + ((p["encoder"] | false) ? ": RX + encoder\n" : ": RX\n");
+                 view("Protocol catalogue", text);
+             } else
+                 view(
+                     "About / limitations",
+-                    "Native Bruce UI and one shared RF engine.\nRocketGod ProtoPirate 4.0 / 4c9afe58\n\n"
++                    "Native Rift UI and one shared RF engine.\nRocketGod ProtoPirate 4.0 / 4c9afe58\n\n"
+                     "Same codecs are used by RF Scan, file handling and the JS app.\n"
+                     "Sending always requires confirmation. Encoding does not prove receiver acceptance.\n"
+                     "Custom radio profiles, encrypted ProtoPirate keystores, model database, remote analyzer "
+diff --git a/src/modules/rf/rf_scan.cpp b/src/modules/rf/rf_scan.cpp
+index 4377715..d38c8c4 100644
+--- a/src/modules/rf/rf_scan.cpp
++++ b/src/modules/rf/rf_scan.cpp
+@@ -1063,7 +1063,7 @@ bool rfSaveSignal(float frequency, RfCodes codes, bool raw, char *key, bool auto
+         filename = "raw.sub";
+     }
+ 
+-    String filepath = "/BruceRF";
++    String filepath = "/RiftRF";
+     if (autoSave) filepath += "/autoSaved";
+     File file = createNewFile(fs, filepath, filename);
+ 
+diff --git a/src/modules/rf/rf_send.cpp b/src/modules/rf/rf_send.cpp
+index 0a50537..6a2d78d 100644
+--- a/src/modules/rf/rf_send.cpp
++++ b/src/modules/rf/rf_send.cpp
+@@ -49,7 +49,7 @@ void sendCustomRF() {
+     returnToMenu = false;
+     filepath = "";
+ 
+-    String startPath = "/BruceRF";
++    String startPath = "/RiftRF";
+ 
+     while (!returnToMenu) {
+         num_steps_keeloq = 1;
+diff --git a/src/modules/rf/save.cpp b/src/modules/rf/save.cpp
+index c225914..3cf098f 100644
+--- a/src/modules/rf/save.cpp
++++ b/src/modules/rf/save.cpp
+@@ -1,75 +1,75 @@
+-#include "save.h"
+-bool rf_raw_save(RawRecording recorded) {
+-    FS *fs = nullptr;
+-    if (!getFsStorage(fs) || fs == nullptr) {
+-        displayError("No space left on device", true);
+-        return false;
+-    }
+-
+-    char filename[32];
+-    int index = 0;
+-
+-    if (!fs->exists("/BruceRF")) {
+-        if (!fs->mkdir("/BruceRF")) {
+-            displayError("Error creating directory", true);
+-            return false;
+-        }
+-    }
+-
+-    do { snprintf(filename, sizeof(filename), "/BruceRF/raw_%d.sub", index++); } while (fs->exists(filename));
+-
+-    File file = fs->open(filename, FILE_WRITE, true);
+-    if (!file) {
+-        displayError("Error creating file", true);
+-        return false;
+-    }
+-
+-    file.write((const uint8_t *)"Filetype: Bruce SubGhz File\n", 28);
+-    file.write((const uint8_t *)"Version 1\n", 10);
+-
+-    char line[64];
+-    int len = snprintf(line, sizeof(line), "Frequency: %d\n", (int)(recorded.frequency * 1000000));
+-    file.write((const uint8_t *)line, len);
+-
+-    file.write((const uint8_t *)"Preset: 0\n", 10);
+-    file.write((const uint8_t *)"Protocol: RAW\n", 14);
+-    file.write((const uint8_t *)"RAW_Data: ", 10);
+-
+-    uint16_t values = 0;
+-    for (size_t i = 0; i < recorded.codes.size(); ++i) {
+-        size_t count = recorded.codeLengths[i];
+-        for (size_t j = 0; j < count; ++j) {
+-            // RAW_Data must keep maximun 512 values per line
+-            // https://github.com/flipperdevices/flipperzero-firmware/blob/dev/documentation/file_formats/SubGhzFileFormats.md#raw-files
+-            // check after each addition
+-            auto &code = recorded.codes[i][j];
+-            if (code.duration0 > 0) {
+-                if (code.level0 != 1) file.write((const uint8_t *)"-", 1);
+-                len = snprintf(line, sizeof(line), "%d ", code.duration0);
+-                file.write((const uint8_t *)line, len);
+-                values++;
+-                if (values % 512 == 0) file.write((const uint8_t *)"\nRAW_Data: ", 11);
+-            }
+-            if (code.duration1 > 0) {
+-                if (code.level1 != 1) file.write((const uint8_t *)"-", 1);
+-                len = snprintf(line, sizeof(line), "%d ", code.duration1);
+-                file.write((const uint8_t *)line, len);
+-                values++;
+-                if (values % 512 == 0) file.write((const uint8_t *)"\nRAW_Data: ", 11);
+-            }
+-        }
+-
+-        if (i < recorded.codes.size() - 1) {
+-            len = snprintf(line, sizeof(line), "%d ", (int)(recorded.gaps[i] * -1000));
+-            file.write((const uint8_t *)line, len);
+-            values++;
+-            if (values % 512 == 0) file.write((const uint8_t *)"\nRAW_Data: ", 11);
+-        }
+-
+-        file.flush();
+-    }
+-
+-    file.close();
+-    displaySuccess(filename, true);
+-    return true;
+-}
++#include "save.h"
++bool rf_raw_save(RawRecording recorded) {
++    FS *fs = nullptr;
++    if (!getFsStorage(fs) || fs == nullptr) {
++        displayError("No space left on device", true);
++        return false;
++    }
++
++    char filename[32];
++    int index = 0;
++
++    if (!fs->exists("/RiftRF")) {
++        if (!fs->mkdir("/RiftRF")) {
++            displayError("Error creating directory", true);
++            return false;
++        }
++    }
++
++    do { snprintf(filename, sizeof(filename), "/RiftRF/raw_%d.sub", index++); } while (fs->exists(filename));
++
++    File file = fs->open(filename, FILE_WRITE, true);
++    if (!file) {
++        displayError("Error creating file", true);
++        return false;
++    }
++
++    file.write((const uint8_t *)"Filetype: Bruce SubGhz File\n", 28);
++    file.write((const uint8_t *)"Version 1\n", 10);
++
++    char line[64];
++    int len = snprintf(line, sizeof(line), "Frequency: %d\n", (int)(recorded.frequency * 1000000));
++    file.write((const uint8_t *)line, len);
++
++    file.write((const uint8_t *)"Preset: 0\n", 10);
++    file.write((const uint8_t *)"Protocol: RAW\n", 14);
++    file.write((const uint8_t *)"RAW_Data: ", 10);
++
++    uint16_t values = 0;
++    for (size_t i = 0; i < recorded.codes.size(); ++i) {
++        size_t count = recorded.codeLengths[i];
++        for (size_t j = 0; j < count; ++j) {
++            // RAW_Data must keep maximun 512 values per line
++            // https://github.com/flipperdevices/flipperzero-firmware/blob/dev/documentation/file_formats/SubGhzFileFormats.md#raw-files
++            // check after each addition
++            auto &code = recorded.codes[i][j];
++            if (code.duration0 > 0) {
++                if (code.level0 != 1) file.write((const uint8_t *)"-", 1);
++                len = snprintf(line, sizeof(line), "%d ", code.duration0);
++                file.write((const uint8_t *)line, len);
++                values++;
++                if (values % 512 == 0) file.write((const uint8_t *)"\nRAW_Data: ", 11);
++            }
++            if (code.duration1 > 0) {
++                if (code.level1 != 1) file.write((const uint8_t *)"-", 1);
++                len = snprintf(line, sizeof(line), "%d ", code.duration1);
++                file.write((const uint8_t *)line, len);
++                values++;
++                if (values % 512 == 0) file.write((const uint8_t *)"\nRAW_Data: ", 11);
++            }
++        }
++
++        if (i < recorded.codes.size() - 1) {
++            len = snprintf(line, sizeof(line), "%d ", (int)(recorded.gaps[i] * -1000));
++            file.write((const uint8_t *)line, len);
++            values++;
++            if (values % 512 == 0) file.write((const uint8_t *)"\nRAW_Data: ", 11);
++        }
++
++        file.flush();
++    }
++
++    file.close();
++    displaySuccess(filename, true);
++    return true;
++}
+diff --git a/src/modules/rfid/PN532.cpp b/src/modules/rfid/PN532.cpp
+index 6abb606..4777b0a 100644
+--- a/src/modules/rfid/PN532.cpp
++++ b/src/modules/rfid/PN532.cpp
+@@ -855,7 +855,7 @@ int PN532::load() {
+     FS *fs;
+ 
+     if (!getFsStorage(fs)) return FAILURE;
+-    filepath = loopSD(*fs, true, "RFID|NFC", "/BruceRFID");
++    filepath = loopSD(*fs, true, "RFID|NFC", "/RiftRFID");
+     file = fs->open(filepath, FILE_READ);
+ 
+     if (!file) { return FAILURE; }
+@@ -896,7 +896,7 @@ int PN532::save(const String &filename) {
+     FS *fs;
+     if (!getFsStorage(fs)) return FAILURE;
+ 
+-    File file = createNewFile(fs, "/BruceRFID", filename + ".rfid");
++    File file = createNewFile(fs, "/RiftRFID", filename + ".rfid");
+ 
+     if (!file) { return FAILURE; }
+ 
+diff --git a/src/modules/rfid/PN532KillerTools.cpp b/src/modules/rfid/PN532KillerTools.cpp
+index 9f53ffc..6f2e214 100644
+--- a/src/modules/rfid/PN532KillerTools.cpp
++++ b/src/modules/rfid/PN532KillerTools.cpp
+@@ -732,7 +732,7 @@ public:
+ bool PN532KillerTools::enableBleDataTransfer() {
+     if (bleDataTransferEnabled) return true;
+ 
+-    BLEDevice::init("BRUCE-PN532-BLE");
++    BLEDevice::init("RIFT-PN532-BLE");
+     pServer = BLEDevice::createServer();
+     if (!pServer) {
+         displayError("BLE Server Fail");
+@@ -925,7 +925,7 @@ void PN532KillerTools::udpWifiSelectMenu() {
+     selOptions.push_back({"AP Mode", [&]() {
+                               displayInfo("Starting AP...");
+                               WiFi.mode(WIFI_AP);
+-                              WiFi.softAP("BRUCE-UDP", "", 6);
++                              WiFi.softAP("RIFT-UDP", "", 6);
+                               delay(200);
+                               enableUdpDataTransfer();
+                           }});
+diff --git a/src/modules/rfid/RFID2.cpp b/src/modules/rfid/RFID2.cpp
+index e320a87..3b0d0b1 100644
+--- a/src/modules/rfid/RFID2.cpp
++++ b/src/modules/rfid/RFID2.cpp
+@@ -233,7 +233,7 @@ int RFID2::load() {
+     FS *fs;
+ 
+     if (!getFsStorage(fs)) return FAILURE;
+-    filepath = loopSD(*fs, true, "RFID|NFC", "/BruceRFID");
++    filepath = loopSD(*fs, true, "RFID|NFC", "/RiftRFID");
+     file = fs->open(filepath, FILE_READ);
+ 
+     if (!file) { return FAILURE; }
+@@ -268,14 +268,14 @@ int RFID2::save(const String &filename) {
+     if (!getFsStorage(fs)) return FAILURE;
+ 
+     String fname = filename;
+-    if (!(*fs).exists("/BruceRFID")) (*fs).mkdir("/BruceRFID");
+-    if ((*fs).exists("/BruceRFID/" + fname + ".rfid")) {
++    if (!(*fs).exists("/RiftRFID")) (*fs).mkdir("/RiftRFID");
++    if ((*fs).exists("/RiftRFID/" + fname + ".rfid")) {
+         int i = 1;
+         fname += "_";
+-        while ((*fs).exists("/BruceRFID/" + fname + String(i) + ".rfid")) i++;
++        while ((*fs).exists("/RiftRFID/" + fname + String(i) + ".rfid")) i++;
+         fname += String(i);
+     }
+-    File file = (*fs).open("/BruceRFID/" + fname + ".rfid", FILE_WRITE);
++    File file = (*fs).open("/RiftRFID/" + fname + ".rfid", FILE_WRITE);
+ 
+     if (!file) { return FAILURE; }
+ 
+diff --git a/src/modules/rfid/ST25R3916.cpp b/src/modules/rfid/ST25R3916.cpp
+index 5750aa5..7c3bc8c 100644
+--- a/src/modules/rfid/ST25R3916.cpp
++++ b/src/modules/rfid/ST25R3916.cpp
+@@ -1429,7 +1429,7 @@ int ST25R3916::load() {
+     FS *fs;
+     if (!getFsStorage(fs)) return FAILURE;
+ 
+-    String filepath = loopSD(*fs, true, "RFID|NFC", "/BruceRFID");
++    String filepath = loopSD(*fs, true, "RFID|NFC", "/RiftRFID");
+     if (filepath.length() == 0) return FAILURE;
+ 
+     return loadFromFile(filepath);
+@@ -2049,7 +2049,7 @@ int ST25R3916::saveFlipper(const String &filename) {
+     FS *fs;
+     if (!getFsStorage(fs)) return FAILURE;
+ 
+-    File file = createNewFile(fs, "/BruceRFID", filename + ".nfc");
++    File file = createNewFile(fs, "/RiftRFID", filename + ".nfc");
+     if (!file) return FAILURE;
+ 
+     String devType = ntagVariant.length() ? ntagVariant : printableUID.picc_type;
+@@ -2093,7 +2093,7 @@ int ST25R3916::save(const String &filename) {
+     FS *fs;
+     if (!getFsStorage(fs)) return FAILURE;
+ 
+-    File file = createNewFile(fs, "/BruceRFID", filename + ".rfid");
++    File file = createNewFile(fs, "/RiftRFID", filename + ".rfid");
+     if (!file) return FAILURE;
+ 
+     file.println("Filetype: Bruce RFID File");
+@@ -2756,7 +2756,7 @@ int ST25R3916::_saveMifareClassicFlipper(const String &filename) {
+     FS *fs;
+     if (!getFsStorage(fs)) return FAILURE;
+ 
+-    File file = createNewFile(fs, "/BruceRFID", filename + ".nfc");
++    File file = createNewFile(fs, "/RiftRFID", filename + ".nfc");
+     if (!file) return FAILURE;
+ 
+     String type = mfcType.length() ? mfcType : "1K";
+diff --git a/src/modules/rfid/amiibo.cpp b/src/modules/rfid/amiibo.cpp
+index 0fbfe4e..8740e1b 100644
+--- a/src/modules/rfid/amiibo.cpp
++++ b/src/modules/rfid/amiibo.cpp
+@@ -125,8 +125,8 @@ bool Amiibo::openDumpFile() {
+         return false;
+     }
+ 
+-    if (!(*fs).exists("/BruceRFID")) (*fs).mkdir("/BruceRFID");
+-    filepath = loopSD(*fs, true, "RFID|NFC", "/BruceRFID");
++    if (!(*fs).exists("/RiftRFID")) (*fs).mkdir("/RiftRFID");
++    filepath = loopSD(*fs, true, "RFID|NFC", "/RiftRFID");
+     file = fs->open(filepath, FILE_READ);
+ 
+     if (!file) {
+diff --git a/src/modules/rfid/chameleon.cpp b/src/modules/rfid/chameleon.cpp
+index 196212d..22c7818 100644
+--- a/src/modules/rfid/chameleon.cpp
++++ b/src/modules/rfid/chameleon.cpp
+@@ -430,8 +430,8 @@ bool Chameleon::readFileLF() {
+     FS *fs;
+ 
+     if (!getFsStorage(fs)) return false;
+-    if (!(*fs).exists("/BruceRFID")) (*fs).mkdir("/BruceRFID");
+-    filepath = loopSD(*fs, true, "RFIDLF", "/BruceRFID");
++    if (!(*fs).exists("/RiftRFID")) (*fs).mkdir("/RiftRFID");
++    filepath = loopSD(*fs, true, "RFIDLF", "/RiftRFID");
+     file = fs->open(filepath, FILE_READ);
+ 
+     if (!file) { return false; }
+@@ -457,14 +457,14 @@ bool Chameleon::writeFileLF(String filename) {
+     FS *fs;
+     if (!getFsStorage(fs)) return false;
+ 
+-    if (!(*fs).exists("/BruceRFID")) (*fs).mkdir("/BruceRFID");
+-    if ((*fs).exists("/BruceRFID/" + filename + ".rfidlf")) {
++    if (!(*fs).exists("/RiftRFID")) (*fs).mkdir("/RiftRFID");
++    if ((*fs).exists("/RiftRFID/" + filename + ".rfidlf")) {
+         int i = 1;
+         filename += "_";
+-        while ((*fs).exists("/BruceRFID/" + filename + String(i) + ".rfidlf")) i++;
++        while ((*fs).exists("/RiftRFID/" + filename + String(i) + ".rfidlf")) i++;
+         filename += String(i);
+     }
+-    File file = (*fs).open("/BruceRFID/" + filename + ".rfidlf", FILE_WRITE);
++    File file = (*fs).open("/RiftRFID/" + filename + ".rfidlf", FILE_WRITE);
+ 
+     if (!file) { return false; }
+ 
+@@ -699,8 +699,8 @@ bool Chameleon::readFileHF() {
+     FS *fs;
+ 
+     if (!getFsStorage(fs)) return false;
+-    if (!(*fs).exists("/BruceRFID")) (*fs).mkdir("/BruceRFID");
+-    filepath = loopSD(*fs, true, "RFID|NFC", "/BruceRFID");
++    if (!(*fs).exists("/RiftRFID")) (*fs).mkdir("/RiftRFID");
++    filepath = loopSD(*fs, true, "RFID|NFC", "/RiftRFID");
+     file = fs->open(filepath, FILE_READ);
+ 
+     if (!file) { return false; }
+@@ -734,14 +734,14 @@ bool Chameleon::writeFileHF(String filename) {
+     FS *fs;
+     if (!getFsStorage(fs)) return false;
+ 
+-    if (!(*fs).exists("/BruceRFID")) (*fs).mkdir("/BruceRFID");
+-    if ((*fs).exists("/BruceRFID/" + filename + ".rfid")) {
++    if (!(*fs).exists("/RiftRFID")) (*fs).mkdir("/RiftRFID");
++    if ((*fs).exists("/RiftRFID/" + filename + ".rfid")) {
+         int i = 1;
+         filename += "_";
+-        while ((*fs).exists("/BruceRFID/" + filename + String(i) + ".rfid")) i++;
++        while ((*fs).exists("/RiftRFID/" + filename + String(i) + ".rfid")) i++;
+         filename += String(i);
+     }
+-    File file = (*fs).open("/BruceRFID/" + filename + ".rfid", FILE_WRITE);
++    File file = (*fs).open("/RiftRFID/" + filename + ".rfid", FILE_WRITE);
+ 
+     if (!file) { return false; }
+ 
+@@ -966,15 +966,15 @@ void Chameleon::saveScanResult() {
+ 
+     String filename = "scan_result";
+ 
+-    if (!(*fs).exists("/BruceRFID")) (*fs).mkdir("/BruceRFID");
+-    if (!(*fs).exists("/BruceRFID/Scans")) (*fs).mkdir("/BruceRFID/Scans");
+-    if ((*fs).exists("/BruceRFID/Scans/" + filename + ".rfidscan")) {
++    if (!(*fs).exists("/RiftRFID")) (*fs).mkdir("/RiftRFID");
++    if (!(*fs).exists("/RiftRFID/Scans")) (*fs).mkdir("/RiftRFID/Scans");
++    if ((*fs).exists("/RiftRFID/Scans/" + filename + ".rfidscan")) {
+         int i = 1;
+         filename += "_";
+-        while ((*fs).exists("/BruceRFID/Scans/" + filename + String(i) + ".rfidscan")) i++;
++        while ((*fs).exists("/RiftRFID/Scans/" + filename + String(i) + ".rfidscan")) i++;
+         filename += String(i);
+     }
+-    File file = (*fs).open("/BruceRFID/Scans/" + filename + ".rfidscan", FILE_WRITE);
++    File file = (*fs).open("/RiftRFID/Scans/" + filename + ".rfidscan", FILE_WRITE);
+ 
+     if (!file) { return; }
+ 
+diff --git a/src/modules/rfid/emv_reader.cpp b/src/modules/rfid/emv_reader.cpp
+index bf0e455..e5e9557 100644
+--- a/src/modules/rfid/emv_reader.cpp
++++ b/src/modules/rfid/emv_reader.cpp
+@@ -226,9 +226,9 @@ void EMVReader::displayCard(const emv::Card &card) {
+ void EMVReader::saveCard(const emv::Card &card) {
+     FS *fs;
+     if (!getFsStorage(fs)) return;
+-    if (!fs->exists("/BruceRFID")) fs->mkdir("/BruceRFID");
+-    if (!fs->exists("/BruceRFID/Scans")) fs->mkdir("/BruceRFID/Scans");
+-    String filename = "/BruceRFID/Scans/emv_" + String(card.pan.c_str()) + ".txt";
++    if (!fs->exists("/RiftRFID")) fs->mkdir("/RiftRFID");
++    if (!fs->exists("/RiftRFID/Scans")) fs->mkdir("/RiftRFID/Scans");
++    String filename = "/RiftRFID/Scans/emv_" + String(card.pan.c_str()) + ".txt";
+     File file = fs->open(filename, FILE_WRITE);
+     if (!file) {
+         displayError("Error opening file");
+diff --git a/src/modules/rfid/pn532ble.cpp b/src/modules/rfid/pn532ble.cpp
+index de2ca71..00f181c 100644
+--- a/src/modules/rfid/pn532ble.cpp
++++ b/src/modules/rfid/pn532ble.cpp
+@@ -199,7 +199,7 @@ void Pn532ble::loadNdefEmulateMenu() {
+     String prefix = "";
+ 
+     options = {
+-        {"Visit Bruce", [&]() { prefix = "https://bruce.computer"; }},
++        {"Visit website", [&]() { prefix = "https://bruce.computer"; }},
+         {"Open Url",    [&]() { prefix = "https://"; }              },
+         {"Phone Call",  [&]() { prefix = "tel:"; }                  },
+         {"Send Email",  [&]() { prefix = "mailto:"; }               },
+@@ -1024,8 +1024,8 @@ void Pn532ble::loadMifareClassicDumpFile() {
+         padprintln("No storage found");
+         return;
+     }
+-    if (!(*fs).exists("/BruceRFID")) (*fs).mkdir("/BruceRFID");
+-    String filePath = loopSD(*fs, true, "bin", "/BruceRFID");
++    if (!(*fs).exists("/RiftRFID")) (*fs).mkdir("/RiftRFID");
++    String filePath = loopSD(*fs, true, "bin", "/RiftRFID");
+     if (filePath == "") {
+         padprintln("No file selected");
+         return;
+@@ -1086,8 +1086,8 @@ void Pn532ble::loadMifareUltralightDumpFile() {
+         padprintln("No storage found");
+         return;
+     }
+-    if (!(*fs).exists("/BruceRFID")) (*fs).mkdir("/BruceRFID");
+-    String filePath = loopSD(*fs, true, "bin", "/BruceRFID");
++    if (!(*fs).exists("/RiftRFID")) (*fs).mkdir("/RiftRFID");
++    String filePath = loopSD(*fs, true, "bin", "/RiftRFID");
+     if (filePath == "") {
+         padprintln("No file selected");
+         return;
+@@ -1143,8 +1143,8 @@ void Pn532ble::loadIso15693DumpFile() {
+         padprintln("No storage found");
+         return;
+     }
+-    if (!(*fs).exists("/BruceRFID")) (*fs).mkdir("/BruceRFID");
+-    String filePath = loopSD(*fs, true, "bin", "/BruceRFID");
++    if (!(*fs).exists("/RiftRFID")) (*fs).mkdir("/RiftRFID");
++    String filePath = loopSD(*fs, true, "bin", "/RiftRFID");
+     if (filePath == "") {
+         padprintln("No file selected");
+         return;
+diff --git a/src/modules/rfid/rfid125.cpp b/src/modules/rfid/rfid125.cpp
+index e9c9e42..346de8b 100644
+--- a/src/modules/rfid/rfid125.cpp
++++ b/src/modules/rfid/rfid125.cpp
+@@ -251,14 +251,14 @@ bool RFID125::write_file(const String &filename) {
+     if (!getFsStorage(fs)) return false;
+ 
+     String fname = filename;
+-    if (!(*fs).exists("/BruceRFID")) (*fs).mkdir("/BruceRFID");
+-    if ((*fs).exists("/BruceRFID/" + fname + ".rfidlf")) {
++    if (!(*fs).exists("/RiftRFID")) (*fs).mkdir("/RiftRFID");
++    if ((*fs).exists("/RiftRFID/" + fname + ".rfidlf")) {
+         int i = 1;
+         fname += "_";
+-        while ((*fs).exists("/BruceRFID/" + fname + String(i) + ".rfidlf")) i++;
++        while ((*fs).exists("/RiftRFID/" + fname + String(i) + ".rfidlf")) i++;
+         fname += String(i);
+     }
+-    File file = (*fs).open("/BruceRFID/" + fname + ".rfidlf", FILE_WRITE);
++    File file = (*fs).open("/RiftRFID/" + fname + ".rfidlf", FILE_WRITE);
+ 
+     if (!file) { return false; }
+ 
+diff --git a/src/modules/rfid/srix_tool.cpp b/src/modules/rfid/srix_tool.cpp
+index 559e861..252e41b 100644
+--- a/src/modules/rfid/srix_tool.cpp
++++ b/src/modules/rfid/srix_tool.cpp
+@@ -599,11 +599,11 @@ void SRIXTool::save_file() {
+     }
+ 
+     // Create directory if it does not exist
+-    if (!(*fs).exists("/BruceRFID")) (*fs).mkdir("/BruceRFID");
+-    if (!(*fs).exists("/BruceRFID/SRIX")) (*fs).mkdir("/BruceRFID/SRIX");
++    if (!(*fs).exists("/RiftRFID")) (*fs).mkdir("/RiftRFID");
++    if (!(*fs).exists("/RiftRFID/SRIX")) (*fs).mkdir("/RiftRFID/SRIX");
+ 
+     // Check if the file already exists and add number
+-    String filepath = "/BruceRFID/SRIX/" + filename;
++    String filepath = "/RiftRFID/SRIX/" + filename;
+     if ((*fs).exists(filepath + ".srix")) {
+         int i = 1;
+         while ((*fs).exists(filepath + "_" + String(i) + ".srix")) i++;
+@@ -667,17 +667,17 @@ void SRIXTool::load_file() {
+     }
+ 
+     // Verify that the directory exists
+-    if (!(*fs).exists("/BruceRFID/SRIX")) {
++    if (!(*fs).exists("/RiftRFID/SRIX")) {
+         displayError("No dumps found!");
+         delay(1500);
+-        displayError("Folder /BruceRFID/SRIX missing");
++        displayError("Folder /RiftRFID/SRIX missing");
+         delay(2000);
+         set_state(IDLE_MODE);
+         return;
+     }
+ 
+     // List all .srix files in the directory
+-    File dir = (*fs).open("/BruceRFID/SRIX");
++    File dir = (*fs).open("/RiftRFID/SRIX");
+     if (!dir || !dir.isDirectory()) {
+         displayError("Cannot open SRIX folder!");
+         delay(1500);
+@@ -714,7 +714,7 @@ void SRIXTool::load_file() {
+ 
+     options = {};
+     for (const String &fname : fileList) {
+-        options.emplace_back(fname, [this, fname, fs]() { load_file_data(fs, "/BruceRFID/SRIX/" + fname); });
++        options.emplace_back(fname, [this, fname, fs]() { load_file_data(fs, "/RiftRFID/SRIX/" + fname); });
+     }
+     options.emplace_back("Cancel", [this]() { set_state(IDLE_MODE); });
+ 
+@@ -823,7 +823,7 @@ void SRIXTool::load_file_data(FS *fs, const String &filepath) {
+     String filename = filepath;
+     int lastSlash = filename.lastIndexOf('/');
+     if (lastSlash >= 0) {
+-        filename = filename.substring(lastSlash + 1); // Remove "/BruceRFID/SRIX/"
++        filename = filename.substring(lastSlash + 1); // Remove "/RiftRFID/SRIX/"
+     }
+ 
+     current_state = LOAD_MODE;
+@@ -1072,11 +1072,11 @@ String SRIXTool::save_file_headless(const String &filename) {
+     if (!getFsStorage(fs)) return "";
+ 
+     // Create directories if needed
+-    if (!(*fs).exists("/BruceRFID")) (*fs).mkdir("/BruceRFID");
+-    if (!(*fs).exists("/BruceRFID/SRIX")) (*fs).mkdir("/BruceRFID/SRIX");
++    if (!(*fs).exists("/RiftRFID")) (*fs).mkdir("/RiftRFID");
++    if (!(*fs).exists("/RiftRFID/SRIX")) (*fs).mkdir("/RiftRFID/SRIX");
+ 
+     // Build filepath
+-    String filepath = "/BruceRFID/SRIX/" + filename;
++    String filepath = "/RiftRFID/SRIX/" + filename;
+     if (!filename.endsWith(".srix")) filepath += ".srix";
+ 
+     // Handle existing file
+@@ -1133,7 +1133,7 @@ int SRIXTool::load_file_headless(const String &filename) {
+     if (!getFsStorage(fs)) return -1;
+ 
+     // Build filepath
+-    String filepath = "/BruceRFID/SRIX/" + filename;
++    String filepath = "/RiftRFID/SRIX/" + filename;
+     if (!filename.endsWith(".srix")) filepath += ".srix";
+ 
+     if (!(*fs).exists(filepath)) return -2; // File not found
+diff --git a/src/modules/rfid/tag_o_matic.cpp b/src/modules/rfid/tag_o_matic.cpp
+index 6099237..d77e904 100644
+--- a/src/modules/rfid/tag_o_matic.cpp
++++ b/src/modules/rfid/tag_o_matic.cpp
+@@ -713,15 +713,15 @@ void TagOMatic::save_scan_result() {
+ 
+     String filename = "scan_result";
+ 
+-    if (!(*fs).exists("/BruceRFID")) (*fs).mkdir("/BruceRFID");
+-    if (!(*fs).exists("/BruceRFID/Scans")) (*fs).mkdir("/BruceRFID/Scans");
+-    if ((*fs).exists("/BruceRFID/Scans/" + filename + ".rfidscan")) {
++    if (!(*fs).exists("/RiftRFID")) (*fs).mkdir("/RiftRFID");
++    if (!(*fs).exists("/RiftRFID/Scans")) (*fs).mkdir("/RiftRFID/Scans");
++    if ((*fs).exists("/RiftRFID/Scans/" + filename + ".rfidscan")) {
+         int i = 1;
+         filename += "_";
+-        while ((*fs).exists("/BruceRFID/Scans/" + filename + String(i) + ".rfidscan")) i++;
++        while ((*fs).exists("/RiftRFID/Scans/" + filename + String(i) + ".rfidscan")) i++;
+         filename += String(i);
+     }
+-    File file = (*fs).open("/BruceRFID/Scans/" + filename + ".rfidscan", FILE_WRITE);
++    File file = (*fs).open("/RiftRFID/Scans/" + filename + ".rfidscan", FILE_WRITE);
+ 
+     if (!file) { return; }
+ 
+@@ -834,7 +834,7 @@ String TagOMatic::save_file_headless(const String &filename) {
+ 
+     if (result == RFIDInterface::SUCCESS) {
+         // Build and return path
+-        return "/BruceRFID/" + filename + ".rfid";
++        return "/RiftRFID/" + filename + ".rfid";
+     }
+ 
+     return ""; // Error
+@@ -849,7 +849,7 @@ int TagOMatic::load_file_headless(const String &filename) {
+     String fname = filename;
+     if (!fname.endsWith(".rfid")) { fname += ".rfid"; }
+ 
+-    String filepath = "/BruceRFID/" + fname;
++    String filepath = "/RiftRFID/" + fname;
+ 
+     if (!(*fs).exists(filepath)) {
+         return RFIDInterface::TAG_NOT_PRESENT; // File not found
+diff --git a/src/modules/wifi/clients.cpp b/src/modules/wifi/clients.cpp
+index 6edb9b0..55f70e3 100644
+--- a/src/modules/wifi/clients.cpp
++++ b/src/modules/wifi/clients.cpp
+@@ -151,10 +151,10 @@ void startSessionLog(ClientProtocol protocol) {
+ 
+         if (!bruceConfig.TerminalLog || !sdcardMounted) return;
+ 
+-        if (!SD.exists("/Bruce")) SD.mkdir("/Bruce");
+-        if (!SD.exists("/Bruce/Terminal")) SD.mkdir("/Bruce/Terminal");
++        if (!SD.exists("/Rift")) SD.mkdir("/Rift");
++        if (!SD.exists("/Rift/Terminal")) SD.mkdir("/Rift/Terminal");
+ 
+-        String basePath = "/Bruce/Terminal/" + String(getProtocolName(protocol)) + "-" +
++        String basePath = "/Rift/Terminal/" + String(getProtocolName(protocol)) + "-" +
+                           sanitizeSessionLogComponent(sessionHost);
+         for (uint16_t index = 1; index < 10000; ++index) {
+             String candidate = basePath + "_" + String(index) + ".log";
+@@ -166,7 +166,7 @@ void startSessionLog(ClientProtocol protocol) {
+             sessionLogEnabled = true;
+             sessionLogPath = candidate;
+ 
+-            String header = "=== Bruce Terminal Session ===\n";
++            String header = "=== Rift Terminal Session ===\n";
+             header += "Protocol: " + String(getProtocolName(protocol)) + "\n";
+             header += "Host: " + sessionHost + "\n";
+             if (!sessionUser.isEmpty()) header += "User: " + sessionUser + "\n";
+diff --git a/src/modules/wifi/evil_portal.cpp b/src/modules/wifi/evil_portal.cpp
+index 59ed80e..f01f044 100644
+--- a/src/modules/wifi/evil_portal.cpp
++++ b/src/modules/wifi/evil_portal.cpp
+@@ -330,8 +330,8 @@ void EvilPortal::loop() {
+                  [this, &shouldRedraw]() {
+                      FS *fs;
+                      if (getFsStorage(fs)) {
+-                         if (fs->exists("/BruceEvilCreds")) {
+-                             loopSD(*fs, false, "CSV", "/BruceEvilCreds");
++                         if (fs->exists("/RiftEvilCreds")) {
++                             loopSD(*fs, false, "CSV", "/RiftEvilCreds");
+                          } else {
+                              displayTextLine("No credentials yet");
+                              vTaskDelay(1000);
+@@ -822,14 +822,14 @@ void EvilPortal::saveToCSV(const String &csvLine, bool isAPname) {
+         return;
+     }
+ 
+-    if (!fs->exists("/BruceEvilCreds")) fs->mkdir("/BruceEvilCreds");
++    if (!fs->exists("/RiftEvilCreds")) fs->mkdir("/RiftEvilCreds");
+ 
+     File file;
+ 
+     if (!isAPname) {
+-        file = fs->open("/BruceEvilCreds/" + outputFile, FILE_APPEND);
++        file = fs->open("/RiftEvilCreds/" + outputFile, FILE_APPEND);
+     } else {
+-        file = fs->open("/BruceEvilCreds/" + apName + "_creds.csv", FILE_APPEND);
++        file = fs->open("/RiftEvilCreds/" + apName + "_creds.csv", FILE_APPEND);
+     }
+ 
+     if (!file) {
+diff --git a/src/modules/wifi/karma_attack.cpp b/src/modules/wifi/karma_attack.cpp
+index c852831..e052bca 100644
+--- a/src/modules/wifi/karma_attack.cpp
++++ b/src/modules/wifi/karma_attack.cpp
+@@ -47,7 +47,7 @@ static bool ensureKarmaApInterface(uint8_t channel) {
+             Serial.println("[KARMA] Failed to switch WiFi to AP mode");
+             return false;
+         }
+-        if (!WiFi.softAP("BruceKarma", "", channel, 1, 4, false)) {
++        if (!WiFi.softAP("RiftKarma", "", channel, 1, 4, false)) {
+             Serial.println("[KARMA] Failed to start AP interface");
+             return false;
+         }
+@@ -2224,7 +2224,7 @@ void saveHandshakeToFile(const HandshakeCapture &hs) {
+     FS *fs = nullptr;
+     if (!getFsStorage(fs)) return;
+ 
+-    if (!fs->exists("/BrucePCAP/handshakes")) { fs->mkdir("/BrucePCAP/handshakes"); }
++    if (!fs->exists("/RiftPCAP/handshakes")) { fs->mkdir("/RiftPCAP/handshakes"); }
+ 
+     char macStr[18];
+     snprintf(
+@@ -2239,7 +2239,7 @@ void saveHandshakeToFile(const HandshakeCapture &hs) {
+         hs.bssid[5]
+     );
+ 
+-    String filename = "/BrucePCAP/handshakes/HS_" + String(macStr) + "_" + hs.ssid + ".pcap";
++    String filename = "/RiftPCAP/handshakes/HS_" + String(macStr) + "_" + hs.ssid + ".pcap";
+     filename.replace(" ", "_");
+     filename.replace("*", "");
+ 
+@@ -3232,8 +3232,8 @@ void karma_setup() {
+                          {"Handshakes",
+                  [&]() {
+                               FS *fs;
+-                              if (getFsStorage(fs) && fs->exists("/BrucePCAP/handshakes")) {
+-                                  loopSD(*fs, false, "PCAP", "/BrucePCAP/handshakes");
++                              if (getFsStorage(fs) && fs->exists("/RiftPCAP/handshakes")) {
++                                  loopSD(*fs, false, "PCAP", "/RiftPCAP/handshakes");
+                               } else {
+                                   displayTextLine("No handshakes yet");
+                                   delay(1000);
+diff --git a/src/modules/wifi/responder.cpp b/src/modules/wifi/responder.cpp
+index c4eee26..236a819 100644
+--- a/src/modules/wifi/responder.cpp
++++ b/src/modules/wifi/responder.cpp
+@@ -291,8 +291,8 @@ void extractAndPrintHash(uint8_t *pkt, uint32_t smbLength, uint8_t *ntlm) {
+         fs = &LittleFS;
+         if (!checkLittleFsSize()) return;
+     }
+-    if (!fs->exists("/BruceResponder")) fs->mkdir("/BruceResponder");
+-    File file = fs->open("/BruceResponder/ntlm_hashes.txt", FILE_APPEND);
++    if (!fs->exists("/RiftResponder")) fs->mkdir("/RiftResponder");
++    File file = fs->open("/RiftResponder/ntlm_hashes.txt", FILE_APPEND);
+     if (file) {
+         file.println(finalHash);
+         file.close();
+@@ -574,13 +574,13 @@ void responder() {
+     tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
+     if (!wifiConnected) wifiConnectMenu();
+ 
+-    netbiosname_str = keyboard("Bruce", 20);
++    netbiosname_str = keyboard("Rift", 20);
+     if (netbiosname_str == "\x1B") return;
+     netbiosName = stringTochar(netbiosname_str);
+-    netbiosdomain_str = keyboard("BRUCEGROUP", 20);
++    netbiosdomain_str = keyboard("RIFTGROUP", 20);
+     if (netbiosdomain_str == "\x1B") return;
+     netbiosDomain = stringTochar(netbiosdomain_str);
+-    dnsdomain_str = keyboard("Bruce.Local", 20);
++    dnsdomain_str = keyboard("Rift.Local", 20);
+     if (dnsdomain_str == "\x1B") return;
+     dnsDomain = stringTochar(dnsdomain_str);
+ 
+diff --git a/src/modules/wifi/sdr.cpp b/src/modules/wifi/sdr.cpp
+index a663731..7cb515f 100644
+--- a/src/modules/wifi/sdr.cpp
++++ b/src/modules/wifi/sdr.cpp
+@@ -969,7 +969,7 @@ static void run_iq_spectrum(void) {
+ // CPU side of the radio: SD runs on its own SPI bus, the dump engine only
+ // owns the SRAM bank between capture and hand-back.
+ // ---------------------------------------------------------------------------
+-static const char *IQ_DIR = "/BruceIQ";
++static const char *IQ_DIR = "/RiftIQ";
+ 
+ // Convert one bank of raw words to CS16 bytes in chunks; returns bytes written
+ // or 0 on failure. buf must hold 2 * CHUNK words * 4 bytes.
+diff --git a/src/modules/wifi/sniffer.cpp b/src/modules/wifi/sniffer.cpp
+index 7cc72c4..86b9a59 100644
+--- a/src/modules/wifi/sniffer.cpp
++++ b/src/modules/wifi/sniffer.cpp
+@@ -82,8 +82,8 @@ SemaphoreHandle_t handshakeMutex = nullptr;
+ StaticSemaphore_t handshakeMutexBuffer;
+ std::set<BeaconList> registeredBeacons;
+ std::set<String> SavedHS; // Saves the MAC of beacon HS detected in the session
+-String filename = "/BrucePCAP/" + (String)FILENAME + ".pcap";
+-String deauthFilename = "/BrucePCAP/deauth_0.pcap";
++String filename = "/RiftPCAP/" + (String)FILENAME + ".pcap";
++String deauthFilename = "/RiftPCAP/deauth_0.pcap";
+ int deauthFileIndex = 0;
+ int rawFileIndex = 0;
+ std::map<uint64_t, String> beaconSsidCache;
+@@ -380,8 +380,8 @@ void saveHandshake(const wifi_promiscuous_pkt_t *packet, bool beacon, FS &Fs, co
+         if (!tracker.msg3 || tracker.msg4) { return; }
+         tracker.msg4 = true;
+ 
+-        if (!Fs.exists("/BrucePCAP")) { Fs.mkdir("/BrucePCAP"); }
+-        if (!Fs.exists("/BrucePCAP/handshakes")) { Fs.mkdir("/BrucePCAP/handshakes"); }
++        if (!Fs.exists("/RiftPCAP")) { Fs.mkdir("/RiftPCAP"); }
++        if (!Fs.exists("/RiftPCAP/handshakes")) { Fs.mkdir("/RiftPCAP/handshakes"); }
+ 
+         registerHandshakeRecord(filePath);
+ 
+@@ -470,7 +470,7 @@ static bool handshakeFileExists(const String &path) { return handshakeRecordExis
+ static String buildHandshakePath(const uint8_t *mac, const char *ssid) {
+     // Always prefix with the MAC (unique per AP), then append the SSID when
+     // it's known: HS_{MAC}_{SSID}.pcap, or HS_{MAC}.pcap when unresolved.
+-    String path = "/BrucePCAP/handshakes/HS_";
++    String path = "/RiftPCAP/handshakes/HS_";
+     path += macToHex(mac);
+     if (ssid && ssid[0] != '\0') {
+         path += '_';
+@@ -725,17 +725,17 @@ static void unlockFileMutex() {
+ }
+ 
+ static void ensureDirectories(FS &Fs) {
+-    if (!Fs.exists("/BrucePCAP")) { Fs.mkdir("/BrucePCAP"); }
+-    if (!Fs.exists("/BrucePCAP/handshakes")) { Fs.mkdir("/BrucePCAP/handshakes"); }
++    if (!Fs.exists("/RiftPCAP")) { Fs.mkdir("/RiftPCAP"); }
++    if (!Fs.exists("/RiftPCAP/handshakes")) { Fs.mkdir("/RiftPCAP/handshakes"); }
+ }
+ 
+ static void openDeauthFile(FS &Fs) {
+     ensureDirectories(Fs);
+     closeDeauthFile();
+-    deauthFilename = "/BrucePCAP/deauth_" + String(deauthFileIndex) + ".pcap";
++    deauthFilename = "/RiftPCAP/deauth_" + String(deauthFileIndex) + ".pcap";
+     while (Fs.exists(deauthFilename)) {
+         deauthFileIndex++;
+-        deauthFilename = "/BrucePCAP/deauth_" + String(deauthFileIndex) + ".pcap";
++        deauthFilename = "/RiftPCAP/deauth_" + String(deauthFileIndex) + ".pcap";
+     }
+     if (lockFileMutex(pdMS_TO_TICKS(200))) {
+         _deauth_file = Fs.open(deauthFilename, FILE_WRITE);
+@@ -1030,10 +1030,10 @@ void event_handler(void *arg, esp_event_base_t event_base, int32_t event_id, voi
+ void openFile(FS &Fs) {
+     ensureDirectories(Fs);
+     closeRawFile();
+-    filename = "/BrucePCAP/" + (String)FILENAME + String(rawFileIndex) + ".pcap";
++    filename = "/RiftPCAP/" + (String)FILENAME + String(rawFileIndex) + ".pcap";
+     while (Fs.exists(filename)) {
+         rawFileIndex++;
+-        filename = "/BrucePCAP/" + (String)FILENAME + String(rawFileIndex) + ".pcap";
++        filename = "/RiftPCAP/" + (String)FILENAME + String(rawFileIndex) + ".pcap";
+     }
+     if (lockFileMutex(pdMS_TO_TICKS(200))) {
+         _pcap_file = Fs.open(filename, FILE_WRITE);
+@@ -1187,9 +1187,9 @@ void sniffer_setup() {
+     ESP_ERROR_CHECK(esp_wifi_set_storage(WIFI_STORAGE_RAM));
+ 
+     wifi_config_t wifi_config;
+-    strlcpy((char *)wifi_config.ap.ssid, "BruceSniffer", sizeof(wifi_config.ap.ssid));
+-    strlcpy((char *)wifi_config.ap.password, "brucenet", sizeof(wifi_config.ap.password));
+-    wifi_config.ap.ssid_len = strlen("BruceSniffer");
++    strlcpy((char *)wifi_config.ap.ssid, "RiftSniffer", sizeof(wifi_config.ap.ssid));
++    strlcpy((char *)wifi_config.ap.password, "riftportal", sizeof(wifi_config.ap.password));
++    wifi_config.ap.ssid_len = strlen("RiftSniffer");
+     wifi_config.ap.channel = 1;                   // Channel
+     wifi_config.ap.authmode = WIFI_AUTH_WPA2_PSK; // auth mode
+     wifi_config.ap.ssid_hidden = 1;               // 1 to hidden SSID, 0 to visivle
+diff --git a/src/modules/wifi/wifi_atks.cpp b/src/modules/wifi/wifi_atks.cpp
+index 2e206e7..1e306dc 100644
+--- a/src/modules/wifi/wifi_atks.cpp
++++ b/src/modules/wifi/wifi_atks.cpp
+@@ -22,7 +22,7 @@
+ #include <globals.h>
+ #include <nvs_flash.h>
+ 
+-#define WIFI_ATK_NAME "BruceAttack"
++#define WIFI_ATK_NAME "RiftAttack"
+ extern bool showHiddenNetworks;
+ 
+ const uint8_t _default_target[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
+@@ -465,16 +465,16 @@ void capture_handshake(const String &tssid, const String &mac, uint8_t channel)
+     if (setupSdCard()) {
+         fs = &SD;
+         isLittleFS = false;
+-        if (!SD.exists("/BrucePCAP/handshakes")) {
+-            SD.mkdir("/BrucePCAP");
+-            SD.mkdir("/BrucePCAP/handshakes");
++        if (!SD.exists("/RiftPCAP/handshakes")) {
++            SD.mkdir("/RiftPCAP");
++            SD.mkdir("/RiftPCAP/handshakes");
+         }
+     } else {
+         fs = &LittleFS;
+         isLittleFS = true;
+-        if (!LittleFS.exists("/BrucePCAP/handshakes")) {
+-            LittleFS.mkdir("/BrucePCAP");
+-            LittleFS.mkdir("/BrucePCAP/handshakes");
++        if (!LittleFS.exists("/RiftPCAP/handshakes")) {
++            LittleFS.mkdir("/RiftPCAP");
++            LittleFS.mkdir("/RiftPCAP/handshakes");
+         }
+     }
+ 
+@@ -736,7 +736,7 @@ const char Beacons[] PROGMEM = {"Mom Use This One\n"
+                                 "Starbucks Wi-Fi\n"
+ #endif
+                                 "Text 64ALL for Password\n"
+-                                "Yell BRUCE for Password\n"
++                                "Yell RIFT for Password\n"
+                                 "The Password Is 1234\n"
+                                 "Free Public Wi-Fi\n"
+                                 "No Free Wi-Fi Here\n"
+@@ -868,7 +868,7 @@ void beaconAttack() {
+     FS *fs;
+ #if !defined(LITE_VERSION)
+     if (BeaconMode == 4) {
+-        singleSSID = keyboard("BruceBeacon", 26, "Base SSID:");
++        singleSSID = keyboard("RiftBeacon", 26, "Base SSID:");
+         if (singleSSID.length() == 0 || singleSSID == "\x1B") { return; }
+     }
+ #endif
+diff --git a/src/modules/wifi/wifi_recover.cpp b/src/modules/wifi/wifi_recover.cpp
+index fcc2675..11ee3ed 100644
+--- a/src/modules/wifi/wifi_recover.cpp
++++ b/src/modules/wifi/wifi_recover.cpp
+@@ -1146,8 +1146,8 @@ void wifi_recover_menu() {
+         return;
+     }
+ 
+-    const String PCAP_ROOT = "/BrucePCAP";
+-    const String PCAP_DIR = "/BrucePCAP/handshakes";
++    const String PCAP_ROOT = "/RiftPCAP";
++    const String PCAP_DIR = "/RiftPCAP/handshakes";
+ 
+     if (!(*fs).exists(PCAP_ROOT)) {
+         if ((*fs).mkdir(PCAP_ROOT)) padprintf("Created: %s\n", PCAP_ROOT.c_str());
+diff --git a/src/modules/wire/logic_analyzer.cpp b/src/modules/wire/logic_analyzer.cpp
+index 108fffc..797cb52 100644
+--- a/src/modules/wire/logic_analyzer.cpp
++++ b/src/modules/wire/logic_analyzer.cpp
+@@ -403,10 +403,10 @@ static void la_save_csv() {
+         displayError("No storage available", true);
+         return;
+     }
+-    if (!fs->exists("/BruceLA")) fs->mkdir("/BruceLA");
++    if (!fs->exists("/RiftLA")) fs->mkdir("/RiftLA");
+     char filename[32];
+     int index = 0;
+-    do { snprintf(filename, sizeof(filename), "/BruceLA/la_%d.csv", index++); } while (fs->exists(filename));
++    do { snprintf(filename, sizeof(filename), "/RiftLA/la_%d.csv", index++); } while (fs->exists(filename));
+ 
+     File file = fs->open(filename, FILE_WRITE, true);
+     if (!file) {

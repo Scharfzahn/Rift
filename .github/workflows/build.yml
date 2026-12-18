@@ -1,0 +1,78 @@
+name: Build Rift
+
+# Startet bei jedem Push auf main oder manuell (Actions -> Build Rift -> Run workflow).
+# Baut Rift fuer jedes Geraet und legt die .bin-Dateien als GitHub-Release ab:
+#   - M5StickS3                           -> Rift-M5StickS3.bin
+#   - LilyGO T-Embed CC1101 / CC1101 Plus -> Rift-TEmbed-CC1101.bin
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write # fuer das Anlegen des Releases
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: sticks3
+            bin: Rift-M5StickS3.bin
+          - target: tembed
+            bin: Rift-TEmbed-CC1101.bin
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Build-Abhaengigkeiten (32-bit gcc fuer Bruce' JS-Header)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-multilib libc6-dev-i386
+
+      - name: PlatformIO installieren
+        run: pip install requests esptool intelhex platformio
+
+      - name: PlatformIO-Cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: ${{ runner.os }}-platformio-rift-${{ hashFiles('BRUCE_COMMIT') }}
+          restore-keys: ${{ runner.os }}-platformio-rift-
+
+      - name: Rift bauen (${{ matrix.target }})
+        run: ./build.sh ${{ matrix.target }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.bin }}
+          path: dist/${{ matrix.bin }}
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Release anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="rift-$(date -u +%Y%m%d%H%M)-${{ github.run_number }}"
+          gh release create "$TAG" dist/*.bin \
+            --repo "${{ github.repository }}" \
+            --target "${{ github.sha }}" \
+            --title "Rift $TAG" \
+            --notes "Rift-M5StickS3.bin: M5StickS3. Rift-TEmbed-CC1101.bin: LilyGO T-Embed CC1101 und CC1101 Plus. Flashen: esptool.py --chip esp32s3 write_flash 0x0 <datei>.bin (Geraet im Download-Modus). Siehe README.md."
