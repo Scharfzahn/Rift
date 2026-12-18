@@ -22,6 +22,15 @@ Grab the latest build from **[Releases](https://github.com/Scharfzahn/rift/relea
 
 The `.bin` contains firmware **and** file system, so flashing resets saved settings and files.
 
+### In the browser (easiest)
+
+1. Open **[espboards.dev/tools/program](https://www.espboards.dev/tools/program/)** in **Chrome or Edge** (Web Serial is needed; Firefox and Safari don't support it).
+2. Plug the device in via USB (put it in download mode if needed, see below) and connect to it; choose its serial port in the browser pop-up.
+3. Add the downloaded `.bin` file and set its flash address to **`0x0`**.
+4. Start flashing and wait until it's done, then reset the device.
+
+### With esptool
+
 ```sh
 pip install esptool
 esptool.py --chip esp32s3 write_flash 0x0 Rift-M5StickS3.bin       # M5StickS3
