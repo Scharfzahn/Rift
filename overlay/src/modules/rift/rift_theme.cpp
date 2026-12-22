@@ -351,7 +351,7 @@ void riftDrawRemoteProgress(const String &category, const String &command, int s
         riftText(riftFit(command, pw, f), px, top + 2 + sh + 2, RA_LEFT, f, pri, bg);
         tft.drawFastHLine(px, top + 2 + sh + 2 + h + 2, pw, sec);
         String lines[6];
-        int n = wrapLines("Point the stick at your device. Hold the side button to stop.", pw, RF_SMALL, lines, 5);
+        int n = wrapLines(RIFT_HINT_REMOTE, pw, RF_SMALL, lines, 5);
         for (int k = 0; k < n; k++) riftText(lines[k], px, top + 2 + sh + h + 12 + k * (sh + 1), RA_LEFT, RF_SMALL, riftDim(), bg);
     }
 

@@ -2,6 +2,7 @@
 # Baut die Rift-Firmware.
 #
 #   ./build.sh            -> M5StickS3             (dist/Rift-M5StickS3.bin)
+#   ./build.sh cplus2     -> M5StickC Plus2        (dist/Rift-M5StickCPlus2.bin)
 #   ./build.sh tembed     -> LilyGO T-Embed CC1101 / CC1101 Plus (dist/Rift-TEmbed-CC1101.bin)
 #
 # 1. holt Bruce in der gepinnten Version (BRUCE_COMMIT) samt Submodulen
@@ -20,9 +21,10 @@ COMMIT="$(tr -d '[:space:]' < "$HERE/BRUCE_COMMIT")"
 
 TARGET="${1:-sticks3}"
 case "$TARGET" in
-  sticks3) ENV=rift;        PARTS=custom_8Mb.csv;  OUT=Rift-M5StickS3.bin ;;
-  tembed)  ENV=rift-tembed; PARTS=custom_16Mb.csv; OUT=Rift-TEmbed-CC1101.bin ;;
-  *) echo "Unbekanntes Geraet: $TARGET (sticks3 oder tembed)"; exit 1 ;;
+  sticks3) ENV=rift;        CHIP=esp32s3; PARTS=custom_8Mb.csv;  OUT=Rift-M5StickS3.bin ;;
+  cplus2)  ENV=rift-cplus2; CHIP=esp32;   PARTS=custom_8Mb.csv;  OUT=Rift-M5StickCPlus2.bin ;;
+  tembed)  ENV=rift-tembed; CHIP=esp32s3; PARTS=custom_16Mb.csv; OUT=Rift-TEmbed-CC1101.bin ;;
+  *) echo "Unbekanntes Geraet: $TARGET (sticks3, cplus2 oder tembed)"; exit 1 ;;
 esac
 
 if [ ! -d "$SRC/.git" ]; then
@@ -60,7 +62,7 @@ PY
 
 # App (inkl. Bootloader + Partitionstabelle) und Dateisystem-Image zu einer flashbaren Datei zusammenfuehren
 mkdir -p "$HERE/dist"
-( cd "$SRC" && python3 -m platformio pkg exec -p tool-esptoolpy -- esptool.py --chip esp32s3 merge-bin \
+( cd "$SRC" && python3 -m platformio pkg exec -p tool-esptoolpy -- esptool.py --chip "$CHIP" merge-bin \
     --output "$HERE/dist/$OUT" \
     0x0 "$SRC/Bruce-$ENV.bin" \
     "$FS_OFFSET" "$SRC/.pio/build/$ENV/littlefs.bin" )

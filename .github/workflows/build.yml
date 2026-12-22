@@ -3,6 +3,7 @@ name: Build Rift
 # Startet bei jedem Push auf main oder manuell (Actions -> Build Rift -> Run workflow).
 # Baut Rift fuer jedes Geraet und legt die .bin-Dateien als GitHub-Release ab:
 #   - M5StickS3                           -> Rift-M5StickS3.bin
+#   - M5StickC Plus2                      -> Rift-M5StickCPlus2.bin
 #   - LilyGO T-Embed CC1101 / CC1101 Plus -> Rift-TEmbed-CC1101.bin
 on:
   push:
@@ -24,6 +25,8 @@ jobs:
         include:
           - target: sticks3
             bin: Rift-M5StickS3.bin
+          - target: cplus2
+            bin: Rift-M5StickCPlus2.bin
           - target: tembed
             bin: Rift-TEmbed-CC1101.bin
     steps:
@@ -75,4 +78,4 @@ jobs:
             --repo "${{ github.repository }}" \
             --target "${{ github.sha }}" \
             --title "Rift $TAG" \
-            --notes "Rift-M5StickS3.bin: M5StickS3. Rift-TEmbed-CC1101.bin: LilyGO T-Embed CC1101 und CC1101 Plus. Flashen: esptool.py --chip esp32s3 write_flash 0x0 <datei>.bin (Geraet im Download-Modus). Siehe README.md."
+            --notes "Rift-M5StickS3.bin: M5StickS3. Rift-M5StickCPlus2.bin: M5StickC Plus2 (--chip esp32). Rift-TEmbed-CC1101.bin: LilyGO T-Embed CC1101 und CC1101 Plus. Flashen: esptool.py --chip esp32s3 write_flash 0x0 <datei>.bin (Geraet im Download-Modus). Siehe README.md."

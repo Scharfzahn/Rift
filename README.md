@@ -1,6 +1,6 @@
 # Rift
 
-Custom firmware for the **M5Stack M5StickS3** and the **LilyGO T-Embed CC1101 / CC1101 Plus**, with its own look: a rotating portal on boot, an orbit-style main menu and a clean, compact UI.
+Custom firmware for the **M5Stack M5StickS3**, the **M5StickC Plus2** and the **LilyGO T-Embed CC1101 / CC1101 Plus**, with its own look: a rotating portal on boot, an orbit-style main menu and a clean, compact UI.
 
 Under the hood Rift combines two firmwares:
 
@@ -16,6 +16,7 @@ Grab the latest build from **[Releases](https://github.com/Scharfzahn/rift/relea
 | Device | File |
 |---|---|
 | M5Stack M5StickS3 | `Rift-M5StickS3.bin` |
+| M5Stack M5StickC Plus2 | `Rift-M5StickCPlus2.bin` |
 | LilyGO T-Embed CC1101 / CC1101 Plus | `Rift-TEmbed-CC1101.bin` |
 
 ## Flashing
@@ -34,22 +35,24 @@ The `.bin` contains firmware **and** file system, so flashing resets saved setti
 ```sh
 pip install esptool
 esptool.py --chip esp32s3 write_flash 0x0 Rift-M5StickS3.bin       # M5StickS3
+esptool.py --chip esp32 write_flash 0x0 Rift-M5StickCPlus2.bin     # M5StickC Plus2
 esptool.py --chip esp32s3 write_flash 0x0 Rift-TEmbed-CC1101.bin   # T-Embed CC1101
 ```
 
 - **M5StickS3:** put it in download mode first (hold the reset button ~2 s until the green LED blinks).
+- **M5StickC Plus2:** no download mode needed, just plug it in.
 - **T-Embed:** usually detected right away. If not: hold BOOT, tap RST, release BOOT.
 
 Going back to Bruce or Momentum works the same way.
 
 ## Controls
 
-| | M5StickS3 | T-Embed CC1101 |
-|---|---|---|
-| Next | M5 button short | Turn right |
-| Previous | Side button short | Turn left |
-| Select | M5 button long | Press the wheel |
-| Back | Side button long | Back button |
+| | M5StickS3 | M5StickC Plus2 | T-Embed CC1101 |
+|---|---|---|---|
+| Next | M5 button short | Side button | Turn right |
+| Previous | Side button short | Power button | Turn left |
+| Select | M5 button long | M5 button | Press the wheel |
+| Back | Side button long | Power + side button | Back button |
 
 ## Main menu
 
@@ -65,7 +68,7 @@ Going back to Bruce or Momentum works the same way.
 | **Scripts** | JavaScript interpreter |
 | **Clock** | Clock and timer |
 | **Tools** | QR codes, microphone, iButton, … |
-| **Modules** | Add-on hardware: RF (StickS3), NRF24, LoRa, FM, Ethernet, GPS, RFID, wire tools |
+| **Modules** | Add-on hardware: RF (M5Sticks), NRF24, LoRa, FM, Ethernet, GPS, RFID, wire tools |
 | **Setup** | Display, sound, colours, list layout, font, time, info |
 
 **Universal remotes:** pick a category (TVs, audio, projectors, …) and a command such as `Power`. Rift then sends that command for every device in the database until yours reacts. The IR databases are built into the firmware, so no SD card is needed. Upload your own `.ir` files to `/RiftIR/` via **Files → WebUI**.
@@ -74,19 +77,21 @@ Going back to Bruce or Momentum works the same way.
 
 ## Building
 
-Rift is not a fork. It's an overlay (`overlay/`) and a patch (`patches/`) on top of a pinned Bruce commit (`BRUCE_COMMIT`).
+Rift is not a fork. It's an overlay (`overlay/`) and patches (`patches/`) on top of a pinned Bruce commit (`BRUCE_COMMIT`).
 
 ```sh
 pip install platformio esptool intelhex requests
 ./build.sh          # -> dist/Rift-M5StickS3.bin
+./build.sh cplus2   # -> dist/Rift-M5StickCPlus2.bin
 ./build.sh tembed   # -> dist/Rift-TEmbed-CC1101.bin
 ```
 
-Every push to `main` builds both devices on GitHub Actions and publishes a release.
+Every push to `main` builds all devices on GitHub Actions and publishes a release.
 
 ## Status
 
-- **M5StickS3:** tested on the device.
+- **M5StickS3:** tested on the device. New and not yet tested on the device with Rift: the IR read fix (`patches/0002-sticks3-ir-receive.patch`, from [Bruce PR 3233](https://github.com/BruceDevices/firmware/pull/3233) by intramov).
+- **M5StickC Plus2:** builds, but not yet tested on the device. It has no built-in IR receiver (IR read needs an external module) and no USB HID (BadUSB over cable needs an external module; Bad BLE works on its own).
 - **T-Embed CC1101 / Plus:** builds, but not yet tested on the device.
 
 ## License & credits
