@@ -66,6 +66,8 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+
       - uses: actions/download-artifact@v4
         with:
           path: dist
@@ -75,9 +77,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Versionsnummer steht in rift_theme.h (RIFT_VERSION) und wird der Titel des Releases
+          VERSION="$(sed -n 's/^#define RIFT_VERSION "\(.*\)"$/\1/p' overlay/src/modules/rift/rift_theme.h)"
+          test -n "$VERSION"
           TAG="rift-$(date -u +%Y%m%d%H%M)-${{ github.run_number }}"
+          cat > notes.md <<'EOF'
+          | Geraet | Datei |
+          |---|---|
+          | M5StickS3 | `Rift-M5StickS3.bin` |
+          | M5StickC Plus2 | `Rift-M5StickCPlus2.bin` |
+          | LilyGO T-Embed CC1101 / CC1101 Plus | `Rift-TEmbed-CC1101.bin` |
+
+          Flash-Adresse: `0x0`. Beim Flashen werden Einstellungen und Dateien geloescht. Anleitung: siehe README.
+          EOF
           gh release create "$TAG" dist/*.bin \
             --repo "${{ github.repository }}" \
             --target "${{ github.sha }}" \
-            --title "Rift $TAG" \
-            --notes "Rift-M5StickS3.bin: M5StickS3. Rift-M5StickCPlus2.bin: M5StickC Plus2 (--chip esp32). Rift-TEmbed-CC1101.bin: LilyGO T-Embed CC1101 und CC1101 Plus. Flashen: esptool.py --chip esp32s3 write_flash 0x0 <datei>.bin (Geraet im Download-Modus). Siehe README.md."
+            --title "Rift $VERSION" \
+            --notes-file notes.md
