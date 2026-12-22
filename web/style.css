@@ -55,14 +55,15 @@ svg.art { width: 74%; }
 .art-done path { fill: none; stroke: currentColor; stroke-width: 10; stroke-linecap: round; stroke-linejoin: round; }
 body:not([data-device]):not([data-state=busy]) .art-none,
 [data-device=sticks3]:not([data-state=busy]):not([data-state=done]) .art-sticks3,
+[data-device=cplus2]:not([data-state=busy]):not([data-state=done]) .art-cplus2,
 [data-device=tembed]:not([data-state=busy]):not([data-state=done]) .art-tembed,
 [data-state=busy] .art-percent,
 [data-state=done] .art-done { opacity: 1; transform: none; }
 
 /* Bedienung */
-.panel { width: 100%; max-width: 480px; }
+.panel { width: 100%; max-width: 520px; }
 h1 { font-size: clamp(2rem, 3.9vw, 3.5rem); font-weight: 700; line-height: 1.04; letter-spacing: -.035em; margin-bottom: clamp(24px, 4vh, 44px); }
-fieldset { border: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; transition: opacity .2s; }
+fieldset { border: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; transition: opacity .2s; }
 label {
   display: flex; flex-direction: column; gap: 14px; padding: 16px;
   border-radius: 18px; background: var(--light); cursor: pointer;
@@ -97,5 +98,10 @@ button:disabled { background: transparent; box-shadow: inset 0 0 0 2px var(--ink
   h1 { font-size: 2rem; margin-bottom: 20px; }
   label { padding: 14px; gap: 10px; }
   label svg { width: 48px; height: 48px; }
+}
+@media (max-width: 460px), (min-width: 801px) and (max-width: 1080px) {
+  fieldset { grid-template-columns: 1fr; gap: 8px; }
+  label { flex-direction: row; align-items: center; padding: 10px 14px; }
+  label svg { width: 40px; height: 40px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

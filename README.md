@@ -23,8 +23,6 @@ The page always installs the latest release, checks what it wrote and restarts t
 
 > **Note:** Flashing resets saved settings and files, because the image contains firmware **and** file system.
 
-**M5StickC Plus2:** not on the flash page yet, use one of the two ways below.
-
 **T-Embed not detected?** Hold BOOT, tap RST, release BOOT, then try again.
 
 ### Backup: espboards.dev

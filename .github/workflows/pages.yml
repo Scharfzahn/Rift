@@ -45,8 +45,9 @@ jobs:
           mkdir -p web/firmware
           TAG="$(gh release view --json tagName --jq .tagName)"
           gh release download "$TAG" --dir web/firmware \
-            --pattern Rift-M5StickS3.bin --pattern Rift-TEmbed-CC1101.bin
+            --pattern Rift-M5StickS3.bin --pattern Rift-M5StickCPlus2.bin --pattern Rift-TEmbed-CC1101.bin
           test -s web/firmware/Rift-M5StickS3.bin
+          test -s web/firmware/Rift-M5StickCPlus2.bin
           test -s web/firmware/Rift-TEmbed-CC1101.bin
           gh release view "$TAG" --json tagName,publishedAt,assets \
             --jq '{tag: .tagName, date: .publishedAt, files: (.assets | map({(.name): .size}) | add)}' \

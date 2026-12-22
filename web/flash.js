@@ -1,20 +1,44 @@
 import { ESPLoader, Transport } from "./vendor/esptool-js-0.7.1.js";
 
-// flashSize guards against picking the wrong device: the two differ in flash size.
+// chip and flashSize guard against picking the wrong device: no two devices share both.
+// usb: vendor ID of the port. image: where the firmware header (0xe9) sits in the .bin.
 const DEVICES = {
   sticks3: {
     name: "M5StickS3",
     file: "Rift-M5StickS3.bin",
+    chip: "ESP32-S3",
     flashSize: "8MB",
+    usb: 0x303a,
+    baud: 115200, // native USB: the baud rate has no effect
+    image: 0,
     hint: "Plug it in and hold the reset button for about 2 seconds until the green LED blinks.",
     retry: "Hold the reset button for about 2 seconds until the green LED blinks, then flash again.",
+    dark: "press reset once",
+  },
+  cplus2: {
+    name: "M5StickC Plus2",
+    file: "Rift-M5StickCPlus2.bin",
+    chip: "ESP32",
+    flashSize: "8MB",
+    usb: 0x1a86, // CH9102 USB-serial chip
+    baud: 460800, // esptool-js falls back to 115200 if this doesn't work
+    image: 0x1000,
+    hint: "Just plug it in. Heads-up: this build hasn't been tested on a real Plus2 yet.",
+    missing: "Try another USB cable (some only charge) or install the CH9102 driver from M5Stack.",
+    retry: "Unplug it, plug it back in, then flash again.",
+    dark: "press the power button",
   },
   tembed: {
     name: "T-Embed CC1101",
     file: "Rift-TEmbed-CC1101.bin",
+    chip: "ESP32-S3",
     flashSize: "16MB",
+    usb: 0x303a,
+    baud: 115200,
+    image: 0,
     hint: "Just plug it in. Heads-up: this build hasn't been tested on a real T-Embed yet.",
     retry: "Hold BOOT, tap RST, release BOOT, then flash again.",
+    dark: "press reset once",
   },
 };
 const ERASES = "Flashing erases saved settings and files.";
@@ -56,14 +80,15 @@ async function download(device) {
   if (!response.ok) throw new Error(`${device.file}: HTTP ${response.status}`);
   const data = new Uint8Array(await response.arrayBuffer());
   // Never write a truncated file or an error page to the device.
-  if (data.length !== files[device.file] || data[0] !== 0xe9) throw new Error(`${device.file}: damaged download`);
+  if (data.length !== files[device.file] || data[device.image] !== 0xe9) throw new Error(`${device.file}: damaged download`);
   return data;
 }
 
-// Restart into the new firmware. The RTC watchdog also gets the chip out of a manually entered
+// Restart into the new firmware. The ESP32 has a real reset line. On the S3, the RTC watchdog also gets the chip out of a manually entered
 // download mode, which a plain reset over USB does not. Same sequence as esptool.py for the S3.
-async function restart(loader) {
+async function restart(loader, device) {
   try {
+    if (device.chip === "ESP32") return await loader.after("custom_reset", false, "D0|R1|W100|R0");
     await loader.writeReg(0x6000812c, 0, 1); // clear "force download boot"
     await loader.writeReg(0x600080b0, 0x50d83aa1); // unlock watchdog
     await loader.writeReg(0x6000809c, 2000); // timeout
@@ -77,11 +102,10 @@ async function restart(loader) {
 async function flash(device) {
   let port;
   try {
-    // Every ESP32-S3 in download mode reports Espressif's USB vendor ID.
-    port = await navigator.serial.requestPort({ filters: [{ usbVendorId: 0x303a }] });
+    port = await navigator.serial.requestPort({ filters: [{ usbVendorId: device.usb }] });
   } catch (e) {
     if (e.name !== "NotFoundError") throw e;
-    return setState("idle", `No device selected. Not in the list? ${device.retry}`);
+    return setState("idle", `No device selected. Not in the list? ${device.missing ?? device.retry}`);
   }
 
   setProgress(0);
@@ -98,13 +122,13 @@ async function flash(device) {
     const log = (s) => console.debug(s);
     const loader = new ESPLoader({
       transport,
-      baudrate: 115200, // both devices use native USB, where the baud rate has no effect
+      baudrate: device.baud,
       romBaudrate: 115200,
       terminal: { clean() {}, write: log, writeLine: log },
     });
     await loader.main();
-    if (loader.chip.CHIP_NAME !== "ESP32-S3" || (await loader.detectFlashSize()) !== device.flashSize) {
-      throw new UserError(`This doesn't look like a ${device.name}. Nothing was written. Check your selection.`);
+    if (loader.chip.CHIP_NAME !== device.chip || (await loader.detectFlashSize()) !== device.flashSize) {
+      throw new UserError(`This doesn't look like the ${device.name}. Nothing was written. Check your selection.`);
     }
 
     setState("busy", "Writing. Keep the device plugged in and this tab open.", "Flashing…");
@@ -122,9 +146,9 @@ async function flash(device) {
         if (written === total) $("status").textContent = "Verifying…";
       },
     });
-    await restart(loader);
+    await restart(loader, device);
     setProgress(1);
-    setState("done", "Done. Rift is starting. If the screen stays dark, press reset once.", "Flash again");
+    setState("done", `Done. Rift is starting. If the screen stays dark, ${device.dark}.`, "Flash again");
   } finally {
     await transport.disconnect().catch(() => {});
     await wakeLock?.release().catch(() => {});
