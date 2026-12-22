@@ -9,28 +9,30 @@ Under the hood Rift combines two firmwares:
 
 ![Boot animation](docs/boot.gif)
 
-## Download
+## Install
 
-Grab the latest build from **[Releases](https://github.com/Scharfzahn/rift/releases/latest)**:
+### **[→ Flash Rift in your browser](https://scharfzahn.github.io/Rift/)**
+
+[![Rift flash page](docs/flash-page.png)](https://scharfzahn.github.io/Rift/)
+
+1. Open the page in **Chrome or Edge** on a computer (Firefox and Safari can't flash over USB).
+2. Plug the device in via USB. **M5StickS3:** hold the reset button for about 2 seconds until the green LED blinks.
+3. Pick your device, press **Flash** and choose its USB port in the browser pop-up.
+
+The page always installs the latest release, checks what it wrote and restarts the device.
+
+> **Note:** Flashing resets saved settings and files, because the image contains firmware **and** file system.
+
+**T-Embed not detected?** Hold BOOT, tap RST, release BOOT, then try again.
+
+### With esptool
+
+Prefer the command line? Download the file for your device from **[Releases](https://github.com/Scharfzahn/rift/releases/latest)**:
 
 | Device | File |
 |---|---|
 | M5Stack M5StickS3 | `Rift-M5StickS3.bin` |
 | LilyGO T-Embed CC1101 / CC1101 Plus | `Rift-TEmbed-CC1101.bin` |
-
-## Flashing
-
-The `.bin` contains firmware **and** file system, so flashing resets saved settings and files.
-
-### In the browser (easiest)
-
-1. Open **[scharfzahn.github.io/Rift](https://scharfzahn.github.io/Rift/)** in **Chrome or Edge** on a computer (Web Serial is needed; Firefox and Safari don't support it).
-2. Plug the device in via USB. M5StickS3: put it in download mode first (see below).
-3. Pick your device, press **Flash** and choose its serial port in the browser pop-up.
-
-The page always installs the latest release.
-
-### With esptool
 
 ```sh
 pip install esptool
@@ -38,10 +40,7 @@ esptool.py --chip esp32s3 write_flash 0x0 Rift-M5StickS3.bin       # M5StickS3
 esptool.py --chip esp32s3 write_flash 0x0 Rift-TEmbed-CC1101.bin   # T-Embed CC1101
 ```
 
-- **M5StickS3:** put it in download mode first (hold the reset button ~2 s until the green LED blinks).
-- **T-Embed:** usually detected right away. If not: hold BOOT, tap RST, release BOOT.
-
-Going back to Bruce or Momentum works the same way.
+Going back to Bruce or Momentum works the same way, with their `.bin` file.
 
 ## Controls
 
@@ -83,7 +82,7 @@ pip install platformio esptool intelhex requests
 ./build.sh tembed   # -> dist/Rift-TEmbed-CC1101.bin
 ```
 
-Every push to `main` builds both devices on GitHub Actions and publishes a release. The flash page (`web/`) is then redeployed with the new files; this needs **Settings → Pages → Source: GitHub Actions** once.
+Every push to `main` builds both devices on GitHub Actions and publishes a release. The flash page (`web/`) then updates itself with the new files. In a fork, set **Settings → Pages → Source** to **GitHub Actions** once.
 
 ## Status
 
