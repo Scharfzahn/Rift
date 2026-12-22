@@ -1,6 +1,6 @@
 # Rift
 
-Custom firmware for the **M5Stack M5StickS3** and the **LilyGO T-Embed CC1101 / CC1101 Plus**, with its own look: a rotating portal on boot, an orbit-style main menu and a clean, compact UI.
+Custom firmware for the **M5Stack M5StickS3**, the **M5StickC Plus2** and the **LilyGO T-Embed CC1101 / CC1101 Plus**, with its own look: a rotating portal on boot, an orbit-style main menu and a clean, compact UI.
 
 Under the hood Rift combines two firmwares:
 
@@ -23,6 +23,8 @@ The page always installs the latest release, checks what it wrote and restarts t
 
 > **Note:** Flashing resets saved settings and files, because the image contains firmware **and** file system.
 
+**M5StickC Plus2:** not on the flash page yet, use esptool (below).
+
 **T-Embed not detected?** Hold BOOT, tap RST, release BOOT, then try again.
 
 ### With esptool
@@ -32,24 +34,28 @@ Prefer the command line? Download the file for your device from **[Releases](htt
 | Device | File |
 |---|---|
 | M5Stack M5StickS3 | `Rift-M5StickS3.bin` |
+| M5Stack M5StickC Plus2 | `Rift-M5StickCPlus2.bin` |
 | LilyGO T-Embed CC1101 / CC1101 Plus | `Rift-TEmbed-CC1101.bin` |
 
 ```sh
 pip install esptool
 esptool.py --chip esp32s3 write_flash 0x0 Rift-M5StickS3.bin       # M5StickS3
+esptool.py --chip esp32 write_flash 0x0 Rift-M5StickCPlus2.bin     # M5StickC Plus2
 esptool.py --chip esp32s3 write_flash 0x0 Rift-TEmbed-CC1101.bin   # T-Embed CC1101
 ```
+
+The M5StickS3 needs download mode here too (see step 2 above). The M5StickC Plus2 doesn't, just plug it in.
 
 Going back to Bruce or Momentum works the same way, with their `.bin` file.
 
 ## Controls
 
-| | M5StickS3 | T-Embed CC1101 |
-|---|---|---|
-| Next | M5 button short | Turn right |
-| Previous | Side button short | Turn left |
-| Select | M5 button long | Press the wheel |
-| Back | Side button long | Back button |
+| | M5StickS3 | M5StickC Plus2 | T-Embed CC1101 |
+|---|---|---|---|
+| Next | M5 button short | Side button | Turn right |
+| Previous | Side button short | Power button | Turn left |
+| Select | M5 button long | M5 button | Press the wheel |
+| Back | Side button long | Power + side button | Back button |
 
 ## Main menu
 
@@ -65,7 +71,7 @@ Going back to Bruce or Momentum works the same way, with their `.bin` file.
 | **Scripts** | JavaScript interpreter |
 | **Clock** | Clock and timer |
 | **Tools** | QR codes, microphone, iButton, … |
-| **Modules** | Add-on hardware: RF (StickS3), NRF24, LoRa, FM, Ethernet, GPS, RFID, wire tools |
+| **Modules** | Add-on hardware: RF (M5Sticks), NRF24, LoRa, FM, Ethernet, GPS, RFID, wire tools |
 | **Setup** | Display, sound, colours, list layout, font, time, info |
 
 **Universal remotes:** pick a category (TVs, audio, projectors, …) and a command such as `Power`. Rift then sends that command for every device in the database until yours reacts. The IR databases are built into the firmware, so no SD card is needed. Upload your own `.ir` files to `/RiftIR/` via **Files → WebUI**.
@@ -74,19 +80,21 @@ Going back to Bruce or Momentum works the same way, with their `.bin` file.
 
 ## Building
 
-Rift is not a fork. It's an overlay (`overlay/`) and a patch (`patches/`) on top of a pinned Bruce commit (`BRUCE_COMMIT`).
+Rift is not a fork. It's an overlay (`overlay/`) and patches (`patches/`) on top of a pinned Bruce commit (`BRUCE_COMMIT`).
 
 ```sh
 pip install platformio esptool intelhex requests
 ./build.sh          # -> dist/Rift-M5StickS3.bin
+./build.sh cplus2   # -> dist/Rift-M5StickCPlus2.bin
 ./build.sh tembed   # -> dist/Rift-TEmbed-CC1101.bin
 ```
 
-Every push to `main` builds both devices on GitHub Actions and publishes a release. The flash page (`web/`) then updates itself with the new files. In a fork, set **Settings → Pages → Source** to **GitHub Actions** once.
+Every push to `main` builds all devices on GitHub Actions and publishes a release. The flash page (`web/`) then updates itself with the new files. In a fork, set **Settings → Pages → Source** to **GitHub Actions** once.
 
 ## Status
 
-- **M5StickS3:** tested on the device.
+- **M5StickS3:** tested on the device. New and not yet tested on the device with Rift: the IR read fix (`patches/0002-sticks3-ir-receive.patch`, from [Bruce PR 3233](https://github.com/BruceDevices/firmware/pull/3233) by intramov).
+- **M5StickC Plus2:** builds, but not yet tested on the device. It has no built-in IR receiver (IR read needs an external module) and no USB HID (BadUSB over cable needs an external module; Bad BLE works on its own).
 - **T-Embed CC1101 / Plus:** builds, but not yet tested on the device.
 
 ## License & credits

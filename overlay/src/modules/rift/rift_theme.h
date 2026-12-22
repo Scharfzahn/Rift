@@ -19,6 +19,7 @@ struct Option;
 // Device name and control hints shown on screen; they depend on the board's buttons.
 #if defined(T_EMBED_1101)
 #define RIFT_DEVICE "LilyGO T-Embed CC1101"
+#define RIFT_HINT_REMOTE "Point it at your device. Press the back button to stop."
 #define RIFT_HINT_OPEN "press: open"
 #define RIFT_HINT_AGAIN "press = again   back = exit"
 #define RIFT_HINT_DICE "press: roll  turn: dice  back: exit"
@@ -27,8 +28,21 @@ struct Option;
 #define RIFT_CTRL_2 "Press     : select"
 #define RIFT_CTRL_3 "Turn left : previous"
 #define RIFT_CTRL_4 "Back key  : back"
+#elif defined(ARDUINO_M5STICK_C_PLUS2)
+// Three buttons: M5 (front) = select, side = next, power = previous, power + side = back.
+#define RIFT_DEVICE "M5StickC Plus2"
+#define RIFT_HINT_REMOTE "Point the stick at your device. Press power + side to stop."
+#define RIFT_HINT_OPEN "M5: open"
+#define RIFT_HINT_AGAIN "M5 = again   PWR+side = exit"
+#define RIFT_HINT_DICE "M5: roll  PWR: dice  PWR+side: exit"
+#define RIFT_HINT_CASINO "M5: spin   PWR: bet   PWR+side: exit"
+#define RIFT_CTRL_1 "Side      : next"
+#define RIFT_CTRL_2 "M5        : select"
+#define RIFT_CTRL_3 "Power     : previous"
+#define RIFT_CTRL_4 "Power+side: back"
 #else
 #define RIFT_DEVICE "M5StickS3"
+#define RIFT_HINT_REMOTE "Point the stick at your device. Hold the side button to stop."
 #define RIFT_HINT_OPEN "hold M5: open"
 #define RIFT_HINT_AGAIN "M5 = again   hold side = exit"
 #define RIFT_HINT_DICE "M5: roll  side: dice  hold side: exit"
