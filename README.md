@@ -25,10 +25,11 @@ The `.bin` contains firmware **and** file system, so flashing resets saved setti
 
 ### In the browser (easiest)
 
-1. Open **[espboards.dev/tools/program](https://www.espboards.dev/tools/program/)** in **Chrome or Edge** (Web Serial is needed; Firefox and Safari don't support it).
-2. Plug the device in via USB (put it in download mode if needed, see below) and connect to it; choose its serial port in the browser pop-up.
-3. Add the downloaded `.bin` file and set its flash address to **`0x0`**.
-4. Start flashing and wait until it's done, then reset the device.
+1. Open **[scharfzahn.github.io/Rift](https://scharfzahn.github.io/Rift/)** in **Chrome or Edge** on a computer (Web Serial is needed; Firefox and Safari don't support it).
+2. Plug the device in via USB. M5StickS3: put it in download mode first (see below).
+3. Pick your device, press **Flash** and choose its serial port in the browser pop-up.
+
+The page always installs the latest release.
 
 ### With esptool
 
@@ -86,7 +87,7 @@ pip install platformio esptool intelhex requests
 ./build.sh tembed   # -> dist/Rift-TEmbed-CC1101.bin
 ```
 
-Every push to `main` builds all devices on GitHub Actions and publishes a release.
+Every push to `main` builds all devices on GitHub Actions and publishes a release. The flash page (`web/`) is then redeployed with the new files; this needs **Settings → Pages → Source: GitHub Actions** once.
 
 ## Status
 

@@ -1,0 +1,69 @@
+name: Flash-Seite
+
+# Veroeffentlicht web/ auf GitHub Pages, zusammen mit den .bin-Dateien des neuesten Releases.
+# Die Dateien muessen mit auf die Seite, weil GitHub Release-Downloads per fetch() blockiert (kein CORS).
+# Einmalig noetig: Settings -> Pages -> Source: "GitHub Actions".
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - ".github/workflows/pages.yml"
+  # Releases aus "Build Rift" loesen kein release-Event aus (GITHUB_TOKEN), daher workflow_run.
+  workflow_run:
+    workflows: ["Build Rift"]
+    types: [completed]
+    branches: [main]
+  release:
+    types: [released, deleted]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+
+# Zwei Jobs, damit das Paket beim Veroeffentlichen sicher auffindbar ist und sich ein
+# fehlgeschlagenes Veroeffentlichen einzeln wiederholen laesst.
+jobs:
+  package:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Neuestes Release holen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mkdir -p web/firmware
+          TAG="$(gh release view --json tagName --jq .tagName)"
+          gh release download "$TAG" --dir web/firmware \
+            --pattern Rift-M5StickS3.bin --pattern Rift-TEmbed-CC1101.bin
+          test -s web/firmware/Rift-M5StickS3.bin
+          test -s web/firmware/Rift-TEmbed-CC1101.bin
+          gh release view "$TAG" --json tagName,publishedAt,assets \
+            --jq '{tag: .tagName, date: .publishedAt, files: (.assets | map({(.name): .size}) | add)}' \
+            > web/firmware/latest.json
+          cat web/firmware/latest.json
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+
+  deploy:
+    needs: package
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
