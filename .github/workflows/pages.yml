@@ -26,13 +26,12 @@ permissions:
 concurrency:
   group: pages
 
+# Zwei Jobs, damit das Paket beim Veroeffentlichen sicher auffindbar ist und sich ein
+# fehlgeschlagenes Veroeffentlichen einzeln wiederholen laesst.
 jobs:
-  deploy:
+  package:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -58,5 +57,13 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web
+
+  deploy:
+    needs: package
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
       - id: deploy
         uses: actions/deploy-pages@v4
