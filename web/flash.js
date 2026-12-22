@@ -36,7 +36,7 @@ const DEVICES = {
     usb: 0x303a,
     baud: 115200,
     image: 0,
-    hint: "Just plug it in. Heads-up: this build hasn't been tested on a real T-Embed yet.",
+    hint: "Just plug it in. Also fits the CC1101 Plus. Heads-up: this build hasn't been tested on a real T-Embed yet.",
     retry: "Hold BOOT, tap RST, release BOOT, then flash again.",
     dark: "press reset once",
   },
