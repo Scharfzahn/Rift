@@ -11,7 +11,7 @@ Under the hood Rift combines two firmwares:
 
 ## Install
 
-### **[→ Flash Rift in your browser](https://scharfzahn.github.io/Rift/)**
+### [Rift flash page](https://scharfzahn.github.io/Rift/) (easiest)
 
 [![Rift flash page](docs/flash-page.png)](https://scharfzahn.github.io/Rift/)
 
@@ -23,19 +23,28 @@ The page always installs the latest release, checks what it wrote and restarts t
 
 > **Note:** Flashing resets saved settings and files, because the image contains firmware **and** file system.
 
-**M5StickC Plus2:** not on the flash page yet, use esptool (below).
+**M5StickC Plus2:** not on the flash page yet, use one of the two ways below.
 
 **T-Embed not detected?** Hold BOOT, tap RST, release BOOT, then try again.
 
-### With esptool
+### Backup: espboards.dev
 
-Prefer the command line? Download the file for your device from **[Releases](https://github.com/Scharfzahn/rift/releases/latest)**:
+If the flash page doesn't work for you, download the file for your device from **[Releases](https://github.com/Scharfzahn/rift/releases/latest)**:
 
 | Device | File |
 |---|---|
 | M5Stack M5StickS3 | `Rift-M5StickS3.bin` |
 | M5Stack M5StickC Plus2 | `Rift-M5StickCPlus2.bin` |
 | LilyGO T-Embed CC1101 / CC1101 Plus | `Rift-TEmbed-CC1101.bin` |
+
+1. Open **[espboards.dev/tools/program](https://www.espboards.dev/tools/program/)** in **Chrome or Edge**.
+2. Plug the device in as described above, connect and choose its USB port in the browser pop-up.
+3. Add the downloaded `.bin` file and set its flash address to **`0x0`**.
+4. Start flashing, wait until it's done, then reset the device.
+
+### With esptool
+
+Prefer the command line? Use the same files:
 
 ```sh
 pip install esptool
