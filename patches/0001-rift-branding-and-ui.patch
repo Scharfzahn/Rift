@@ -1171,7 +1171,7 @@ index aacdf98..30c7db5 100644
      area.addLine("");
      area.addLine("[MEMORY]");
 diff --git a/src/core/wifi/webInterface.cpp b/src/core/wifi/webInterface.cpp
-index a8679bd..6fe8a97 100644
+index a8679bd..3ef70dd 100644
 --- a/src/core/wifi/webInterface.cpp
 +++ b/src/core/wifi/webInterface.cpp
 @@ -25,7 +25,7 @@ const int default_webserverporthttp = 80;
@@ -1183,15 +1183,18 @@ index a8679bd..6fe8a97 100644
  String uploadFolder = "";
  static bool mdnsRunning = false;
  
-@@ -172,7 +172,7 @@ bool checkUserWebAuth(AsyncWebServerRequest *request, bool onFailureReturnLoginP
+@@ -172,9 +172,9 @@ bool checkUserWebAuth(AsyncWebServerRequest *request, bool onFailureReturnLoginP
      if (request->hasHeader("Cookie")) {
          const AsyncWebHeader *cookie = request->getHeader("Cookie");
          String c = cookie->value();
 -        int idx = c.indexOf("BRUCESESSION=");
 +        int idx = c.indexOf("RIFTSESSION=");
          if (idx != -1) {
-             int start = idx + 13;
+-            int start = idx + 13;
++            int start = idx + 12; // strlen("RIFTSESSION=")
              int end = c.indexOf(';', start);
+             if (end == -1) end = c.length();
+             String token = c.substring(start, end);
 @@ -287,12 +287,12 @@ void drawWebUiScreen(bool mode_ap) {
  
      if (mode_ap) {
@@ -1232,15 +1235,27 @@ index a8679bd..6fe8a97 100644
                  request->send(response);
                  bruceConfig.addWebUISession(token);
                  return;
-@@ -431,7 +431,7 @@ void configureWebServer() {
+@@ -431,9 +431,9 @@ void configureWebServer() {
          if (request->hasHeader("Cookie")) {
              const AsyncWebHeader *cookie = request->getHeader("Cookie");
              String c = cookie->value();
 -            int idx = c.indexOf("BRUCESESSION=");
 +            int idx = c.indexOf("RIFTSESSION=");
              if (idx != -1) {
-                 int start = idx + 13;
+-                int start = idx + 13;
++                int start = idx + 12; // strlen("RIFTSESSION=")
                  int end = c.indexOf(';', start);
+                 if (end == -1) end = c.length();
+                 String token = c.substring(start, end);
+@@ -442,7 +442,7 @@ void configureWebServer() {
+         }
+         AsyncWebServerResponse *response = request->beginResponse(302);
+         response->addHeader("Location", "/?loggedout");
+-        response->addHeader("Set-Cookie", "BRUCESESSION=0; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT");
++        response->addHeader("Set-Cookie", "RIFTSESSION=0; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT");
+         request->send(response);
+     });
+ 
 diff --git a/src/main.cpp b/src/main.cpp
 index eebc4a9..187eca2 100644
 --- a/src/main.cpp
