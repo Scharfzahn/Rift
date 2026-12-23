@@ -1,5 +1,6 @@
 // Syntax / type check of the Rift sources against stubs: see run.sh
 #include "../../overlay/src/modules/rift/rift_apps.cpp"
+#include "../../overlay/src/modules/rift/rift_casino.cpp"
 #include "../../overlay/src/modules/rift/rift_boot.cpp"
 #include "../../overlay/src/modules/rift/rift_portal.cpp"
 #include "../../overlay/src/modules/rift/rift_font.cpp"

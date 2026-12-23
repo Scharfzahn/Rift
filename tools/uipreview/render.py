@@ -96,6 +96,11 @@ def render(ops):
             p = rest.split(" ", 7); mode = p[0]
             x, y, size, datum, fg, bg = map(int, p[1:7]); cv.text(mode, x, y, size, datum, fg, bg, p[7] if len(p) > 7 else "")
             continue
+        if op == "pushImage":
+            x, y, w, h, data = rest.split()
+            x, y, w, h = int(x), int(y), int(w), int(h)
+            for k in range(w * h): cv.pset(x + k % w, y + k // w, int(data[4 * k:4 * k + 4], 16))
+            continue
         a = [float(v) for v in rest.split()]
         i = lambda k: int(round(a[k]))
         if op == "fillScreen": cv.rect(0, 0, W, H, i(0), True)
@@ -133,7 +138,7 @@ def main(src, outdir):
             im = Image.open(f"{outdir}/{n}.png").resize((W * 2, H * 2), Image.NEAREST)
             sh.paste(im, ((k % cols) * (W * 2 + 6), (k // cols) * (H * 2 + 6)))
         sh.save(f"{outdir}/{out}")
-    sheet("main_", "sheet_main.png"); sheet("sub_", "sheet_sub.png"); sheet("dlg_", "sheet_dialogs.png"); sheet("status_", "sheet_status.png"); sheet("remote_", "sheet_remote.png", 2)
+    sheet("main_", "sheet_main.png"); sheet("sub_", "sheet_sub.png"); sheet("dlg_", "sheet_dialogs.png"); sheet("status_", "sheet_status.png"); sheet("remote_", "sheet_remote.png", 2); sheet("casino_", "sheet_casino.png", 2)
     print(len(scenes), "scenes ->", outdir)
 
 if __name__ == "__main__":

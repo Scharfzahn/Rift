@@ -10,6 +10,7 @@
 #include "../../overlay/src/modules/rift/rift_theme.cpp"
 #include "../../overlay/src/modules/rift/rift_icons.cpp"
 #include "../../overlay/src/modules/rift/rift_apps.cpp"
+#include "../../overlay/src/modules/rift/rift_casino.cpp"
 
 TftStub tft;
 volatile int tftWidth = 240, tftHeight = 135;
@@ -172,54 +173,26 @@ int main() {
     scene("status_charging");
     drawStatusBar();
 
-    // Casino: the 6 reel symbols on their own, then a mocked game screen (riftCasino() itself is an
-    // interactive loop so it can't be called directly; this copies just its drawFrame() layout).
+    // Casino: drives the real game with a fake clock. Spins until it has seen a normal win too.
     {
-        scene("casino_symbols");
-        const char *names[] = {"Cherry", "Lemon", "Orange", "Grape", "Bell", "7"};
-        for (int i = 0; i < 6; i++) {
-            int cx = 20 + i * 38, cy = tftHeight / 2;
-            tft.drawRoundRect(cx - 17, cy - 24, 34, 48, 5, RIFT_RGB565(60, 60, 70));
-            drawCasinoSymbol(cx, cy - 4, 30, i);
-            riftText(names[i], cx, cy + 22, RA_CENTER, RF_SMALL, bruceConfig.secColor, bruceConfig.bgColor);
-        }
-    }
-    {
-        const uint16_t pri = bruceConfig.priColor, sec = bruceConfig.secColor, bg = bruceConfig.bgColor;
-        const uint16_t gold = RIFT_RGB565(255, 206, 80);
-        const int winW = min(70, (tftWidth - 40) / 3), winH = 50, gap = 6;
-        const int totalW = winW * 3 + gap * 2;
-        const int startX = (tftWidth - totalW) / 2;
-        const int winY = 16;
-        auto frame = [&](const char *name, long balance, const int sym[3], bool landed[3], const String &msg, uint16_t msgCol, int betIdx) {
-            scene(name);
-            tft.fillScreen(bg);
-            riftText("CASINO", 6, 2, RA_LEFT, RF_SMALL, pri, bg);
-            riftText(String(balance) + " cr", tftWidth - 6, 2, RA_RIGHT, RF_SMALL, gold, bg);
-            for (int i = 0; i < 3; i++) {
-                int x = startX + i * (winW + gap);
-                bool land = landed && landed[i];
-                tft.fillRoundRect(x, winY, winW, winH, 6, bg);
-                tft.drawRoundRect(x, winY, winW, winH, 6, land ? pri : sec);
-                if (land) tft.drawRoundRect(x + 1, winY + 1, winW - 2, winH - 2, 5, pri);
-                drawCasinoSymbol(x + winW / 2, winY + winH / 2, min(winW, winH) - 8, sym[i]);
-            }
-            riftText(msg, tftWidth / 2, 70, RA_CENTER, RF_BODY, msgCol, bg);
-            const int betOptions[] = {10, 50, 100, 500};
-            riftText("< BET " + String(betOptions[betIdx]) + " >", tftWidth / 2, 94, RA_CENTER, RF_SMALL, sec, bg);
-            riftText("M5: spin   Side: bet   hold Side: exit", tftWidth / 2, 112, RA_CENTER, RF_SMALL, riftDim(), bg);
-        };
-        bool none[3] = {false, false, false};
-        int idle[3] = {SYM_CHERRY, SYM_LEMON, SYM_BELL};
-        frame("casino_idle", 1000, idle, none, "Good luck!", sec, 1);
-        bool allLanded[3] = {true, true, true};
-        int win[3] = {SYM_BELL, SYM_BELL, SYM_BELL};
-        frame("casino_win", 1300, win, allLanded, "Bell x3!  +1250", RIFT_MINT, 1);
-        int jackpot[3] = {SYM_SEVEN, SYM_SEVEN, SYM_SEVEN};
-        frame("casino_jackpot", 6000, jackpot, allLanded, "JACKPOT 777!  +5000", RIFT_RGB565(255, 210, 60), 3);
-        bool spinLanded[3] = {true, true, false};
-        int spinning[3] = {SYM_ORANGE, SYM_GRAPE, SYM_LEMON};
-        frame("casino_spinning", 950, spinning, spinLanded, "", sec, 1);
+        RiftCasino game;
+        game.begin();
+        scene("casino_idle");
+        game.drawScreen();
+        uint32_t now = 1000;
+        srand(7);
+        scene("casino_spinning");
+        game.drawScreen();
+        game.spin(now);
+        game.update(now + 450);
+        game.update(now + 1150);
+        scene("casino_landing");
+        game.drawScreen();
+        game.update(now + 1700);
+        for (now += 1150; game.spinning(); now += 30) game.update(now);
+        scene("casino_result");
+        game.drawScreen();
+        game.update(now + 500);
     }
     return 0;
 }

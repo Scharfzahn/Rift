@@ -3,6 +3,6 @@
 
 void riftSnake();
 void riftDice();
-void riftCasino();
+#include "rift_casino.h"
 void riftFlashlight();
 void riftInfo();

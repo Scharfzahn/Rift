@@ -99,7 +99,11 @@ struct TftStub {
     void drawString(const String &s, int x, int y, int = 1) { text("str", s, x, y); }
     void drawCentreString(const String &s, int x, int y, int = 1) { text("centre", s, x, y); }
     void drawRightString(const String &s, int x, int y, int = 1) { text("right", s, x, y); }
-    void pushImage(int, int, int, int, uint16_t *) {}
+    void pushImage(int x, int y, int w, int h, uint16_t *d) {
+        printf("pushImage %d %d %d %d ", x, y, w, h);
+        for (int i = 0; i < w * h; i++) printf("%04x", d[i]);
+        printf("\n");
+    }
     int width() { return 240; }
     int height() { return 135; }
 };
