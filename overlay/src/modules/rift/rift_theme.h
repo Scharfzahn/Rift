@@ -14,7 +14,7 @@ struct Option;
 #define RIFT_RED RIFT_RGB565(255, 70, 120)     // errors
 #define RIFT_AMBER RIFT_RGB565(255, 190, 70)   // warnings
 #define RIFT_MINT RIFT_RGB565(80, 240, 170)    // success
-#define RIFT_VERSION "1.1.1"
+#define RIFT_VERSION "1.2"
 
 // Device name and control hints shown on screen; they depend on the board's buttons.
 #if defined(T_EMBED_1101)

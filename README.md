@@ -23,6 +23,12 @@ The page always installs the latest release, checks what it wrote and restarts t
 
 > **Note:** Flashing resets saved settings and files, because the image contains firmware **and** file system.
 
+### Your own boot screen
+
+Pick a GIF on the flash page before you press **Flash**, and it plays at startup instead of the portal. Up to 480 × 480 pixels and 511 KB. It's scaled down to fit the screen, or centred if it's smaller. The screens are 240 × 135 (M5StickS3, M5StickC Plus2) and 320 × 170 (T-Embed), so that size looks best.
+
+You can also put a `boot.gif` in the top folder of the SD card or the internal storage (**Files** → WebUI upload). It takes precedence over the one from the flash page.
+
 **T-Embed not detected?** Hold BOOT, tap RST, release BOOT, then try again.
 
 ### Backup: espboards.dev

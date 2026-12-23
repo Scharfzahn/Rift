@@ -21,9 +21,9 @@ COMMIT="$(tr -d '[:space:]' < "$HERE/BRUCE_COMMIT")"
 
 TARGET="${1:-sticks3}"
 case "$TARGET" in
-  sticks3) ENV=rift;        CHIP=esp32s3; PARTS=custom_8Mb.csv;  OUT=Rift-M5StickS3.bin ;;
-  cplus2)  ENV=rift-cplus2; CHIP=esp32;   PARTS=custom_8Mb.csv;  OUT=Rift-M5StickCPlus2.bin ;;
-  tembed)  ENV=rift-tembed; CHIP=esp32s3; PARTS=custom_16Mb.csv; OUT=Rift-TEmbed-CC1101.bin ;;
+  sticks3) ENV=rift;        CHIP=esp32s3; PARTS=rift_8Mb.csv;  OUT=Rift-M5StickS3.bin ;;
+  cplus2)  ENV=rift-cplus2; CHIP=esp32;   PARTS=rift_8Mb.csv;  OUT=Rift-M5StickCPlus2.bin ;;
+  tembed)  ENV=rift-tembed; CHIP=esp32s3; PARTS=rift_16Mb.csv; OUT=Rift-TEmbed-CC1101.bin ;;
   *) echo "Unbekanntes Geraet: $TARGET (sticks3, cplus2 oder tembed)"; exit 1 ;;
 esac
 

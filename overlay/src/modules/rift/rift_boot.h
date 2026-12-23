@@ -3,6 +3,7 @@
 // riftBootStart() is called right after the display is up. It starts the portal animation in a
 // background task, so it plays while Bruce's initialisation (storage, config, display setup, ...)
 // runs in parallel. There is no separate "Booting" text and no extra waiting time afterwards.
+// A custom boot.gif (see rift_bootgif.h) takes the portal's place.
 #pragma once
 
 // Starts the animation immediately (call right after tft.init()).

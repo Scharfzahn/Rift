@@ -1,0 +1,8 @@
+# Like Bruce's custom_8Mb.csv, with 512 KB of the file system set aside for the custom boot screen.
+# "bootgif" lies before the file system, so the merged .bin covers it and every flash resets it.
+# Name,   Type, SubType,  Offset,   Size,     Flags
+nvs,      data, nvs,      0x9000,   0x6000,
+factory,  app,  factory,  0x10000,  0x4E0000,
+bootgif,  data, 0x40,     0x4F0000, 0x80000,
+spiffs,   data, spiffs,   0x570000, 0x280000,
+coredump, data, coredump, 0x7F0000, 0x10000,

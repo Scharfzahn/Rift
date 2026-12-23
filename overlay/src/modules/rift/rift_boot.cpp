@@ -1,4 +1,5 @@
 #include "rift_boot.h"
+#include "rift_bootgif.h"
 #include "rift_portal.h"
 #include "core/display.h"
 #include "core/mykeyboard.h"
@@ -14,11 +15,14 @@ volatile bool gRelayout = false;
 volatile bool gReady = false;         // initialisation finished -> zoom into the portal
 volatile uint32_t gReadyAt = 0;       // ms after animation start when gReady was set
 volatile uint32_t gStartMs = 0;
+bool gCustom = false;                 // a boot.gif replaces the portal
 bool gHeld = false;                   // the mutex is held by riftBootLock()
 
 constexpr uint32_t kHoldStart = 1300; // timeline: portal fully open, "RIFT" visible
 constexpr uint32_t kZoomStart = 3700; // timeline: fly into the portal
 constexpr uint32_t kHoldLen = kZoomStart - kHoldStart;
+constexpr uint32_t kGifMin = 3000;    // custom GIF: short ones repeat until at least this long
+constexpr uint32_t kGifMax = 10000;   // ... and long ones are cut off here
 
 // Maps real time to animation time. While the firmware is still initialising the portal stays in its
 // "hold" pose; once initialisation is done the zoom plays (never earlier than the normal timeline).
@@ -30,7 +34,44 @@ uint32_t animTime(uint32_t t) {
     return kZoomStart + (t - zs);
 }
 
+// Plays the custom GIF: at least once through, and until initialisation is done. False: unreadable.
+bool playGif() {
+    int W = tft.width(), H = tft.height();
+    bool shown = false;
+    if (!riftGifBegin(W, H)) return false;
+    while (!gSkip) {
+        if (gRelayout) {
+            gRelayout = false;
+            W = tft.width();
+            H = tft.height();
+            if (!riftGifBegin(W, H)) break;
+        }
+        uint32_t frameStart = millis();
+        int delayMs;
+        bool last = false;
+        const uint16_t *frame = riftGifNext(delayMs, last);
+        if (!frame) break;
+        xSemaphoreTake(gMutex, portMAX_DELAY);
+        tft.pushImage(0, 0, W, H, (uint16_t *)frame);
+        xSemaphoreGive(gMutex);
+        shown = true;
+        do { vTaskDelay(10 / portTICK_PERIOD_MS); } while (!gSkip && millis() - frameStart < (uint32_t)delayMs);
+
+        uint32_t t = millis() - gStartMs;
+        if (gReady && (t >= kGifMax || (last && t >= kGifMin))) break;
+    }
+    return shown;
+}
+
 void bootTask(void *) {
+    if (gCustom) {
+        bool shown = playGif();
+        riftGifEnd();
+        if (shown) {
+            gDone = true;
+            vTaskDelete(nullptr);
+        }
+    }
     // The portal object is ~10 KB: keep it off the task stack (a stack overflow here reboots the chip).
     RiftPortal *portal = new RiftPortal();
     uint16_t *fb = nullptr;
@@ -87,9 +128,11 @@ void riftBootStart() {
     gDone = false;
     gStartMs = millis();
     gStarted = true;
+    gCustom = riftGifLoad();
     if (xTaskCreatePinnedToCore(bootTask, "RiftBoot", 10240, nullptr, 1, nullptr, 0) != pdPASS) {
         gDone = true; // no animation, boot continues normally
         gStarted = false;
+        riftGifEnd();
     }
 }
 
