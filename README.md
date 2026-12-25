@@ -59,8 +59,8 @@ Going back to Bruce or Momentum works the same way, with their `.bin` file.
 
 If you install Rift through [Launcher](https://github.com/bmorcelli/Launcher) on a device with an SD card slot (T-Embed CC1101), **Remote → Universal Remotes** may report `IR databases missing`. The databases are part of the file system inside the `.bin`, which may not get installed this way. Put them on the SD card instead:
 
-1. Download the repository ([ZIP](https://github.com/Scharfzahn/rift/archive/refs/heads/main.zip)) and unpack it.
-2. Copy the folder `sd_card/RiftIR` to the top level of the SD card, so that `/RiftIR/Universal/tv.ir` exists.
+1. Download **[Rift-SD-Card.zip](https://scharfzahn.github.io/Rift/firmware/Rift-SD-Card.zip)** and unpack it.
+2. Copy the folder `RiftIR` to the top level of the SD card, so that `/RiftIR/Universal/tv.ir` exists.
 3. Insert the card and restart the device.
 
 ## Controls

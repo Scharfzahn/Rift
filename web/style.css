@@ -91,6 +91,8 @@ button:hover:enabled { background: #fff; }
 button:active:enabled { transform: scale(.985); }
 button:disabled { background: transparent; box-shadow: inset 0 0 0 2px var(--ink); cursor: default; }
 #status { margin-top: 16px; min-height: 4.5em; font-size: .9375rem; text-wrap: pretty; }
+#launcher { display: none; font-size: .875rem; text-wrap: pretty; }
+[data-device=tembed] #launcher { display: block; }
 [data-state=error] #status, [data-state=done] #status { font-weight: 650; }
 
 @media (max-width: 800px) {

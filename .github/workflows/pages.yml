@@ -8,6 +8,7 @@ on:
     branches: [main]
     paths:
       - "web/**"
+      - "sd_card/**"
       - ".github/workflows/pages.yml"
   # Releases aus "Build Rift" loesen kein release-Event aus (GITHUB_TOKEN), daher workflow_run.
   workflow_run:
@@ -53,6 +54,9 @@ jobs:
             --jq '{tag: .tagName, date: .publishedAt, files: (.assets | map({(.name): .size}) | add)}' \
             > web/firmware/latest.json
           cat web/firmware/latest.json
+
+      - name: SD-Karten-ZIP (IR-Datenbanken, fuer Installationen ueber Launcher)
+        run: cd sd_card && zip -qr ../web/firmware/Rift-SD-Card.zip RiftIR
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
