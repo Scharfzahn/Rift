@@ -55,6 +55,14 @@ The M5StickS3 needs download mode here too (see step 2 above). The M5StickC Plus
 
 Going back to Bruce or Momentum works the same way, with their `.bin` file.
 
+### With Launcher
+
+If you install Rift through [Launcher](https://github.com/bmorcelli/Launcher) on a device with an SD card slot (T-Embed CC1101), **Remote → Universal Remotes** may report `IR databases missing`. The databases are part of the file system inside the `.bin`, which may not get installed this way. Put them on the SD card instead:
+
+1. Download the repository ([ZIP](https://github.com/Scharfzahn/rift/archive/refs/heads/main.zip)) and unpack it.
+2. Copy the folder `sd_card/RiftIR` to the top level of the SD card, so that `/RiftIR/Universal/tv.ir` exists.
+3. Insert the card and restart the device.
+
 ## Controls
 
 | | M5StickS3 | M5StickC Plus2 | T-Embed CC1101 |
@@ -81,7 +89,7 @@ Going back to Bruce or Momentum works the same way, with their `.bin` file.
 | **Modules** | Add-on hardware: RF (M5Sticks), NRF24, LoRa, FM, Ethernet, GPS, RFID, wire tools |
 | **Setup** | Display, sound, colours, list layout, font, time, info |
 
-**Universal remotes:** pick a category (TVs, audio, projectors, …) and a command such as `Power`. Rift then sends that command for every device in the database until yours reacts. The IR databases are built into the firmware, so no SD card is needed. Upload your own `.ir` files to `/RiftIR/` via **Files → WebUI**.
+**Universal remotes:** pick a category (TVs, audio, projectors, …) and a command such as `Power`. Rift then sends that command for every device in the database until yours reacts. The IR databases are built into the firmware image, so no SD card is needed (except possibly [with Launcher](#with-launcher)). Upload your own `.ir` files to `/RiftIR/` via **Files → WebUI**.
 
 **Colours:** **Setup → Colors** sets the primary and secondary colour; the boot animation uses them too.
 
