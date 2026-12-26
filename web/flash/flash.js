@@ -157,6 +157,7 @@ async function flash(device) {
 
 function choose(id) {
   body.dataset.device = id;
+  $("help").href = `../help/?device=${id}`;
   setState("idle", `${DEVICES[id].hint} ${ERASES}`);
 }
 fieldset.addEventListener("change", (e) => choose(e.target.value));

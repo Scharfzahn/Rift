@@ -163,7 +163,7 @@ nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
   .cards a:hover svg { transform: rotate(-8deg) scale(1.08); }
 }
 footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px 48px; }
-footer p:last-child { display: flex; gap: 24px; }
+footer p:last-child { display: flex; flex-wrap: wrap; gap: 24px; }
 footer a { text-underline-offset: 4px; }
 .sign { display: block; width: calc(100% + 2 * var(--pad)); margin: 6vh calc(-1 * var(--pad)) -4%; color: var(--ink); }
 

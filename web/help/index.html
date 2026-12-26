@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rift – Help</title>
+<meta name="description" content="Buttons, flashing problems and answers for Rift on the M5StickS3, M5StickC Plus2 and T-Embed CC1101.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Rift help">
+<meta property="og:description" content="Buttons, flashing problems and answers for Rift.">
+<meta property="og:url" content="https://scharfzahn.github.io/Rift/help/">
+<meta property="og:image" content="https://scharfzahn.github.io/Rift/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Rift portal next to the words: New firmware for M5Stick and T-Embed.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ff6a13">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="help.css">
+<script src="../transition.js"></script>
+<script src="help.js" type="module"></script>
+</head>
+<body>
+
+<header>
+  <a class="logo" href="../" aria-label="Rift home">
+    <svg viewBox="0 0 120 40" aria-hidden="true"><use href="../icons.svg#wordmark"/></svg>
+  </a>
+  <a class="release" id="flash" href="../flash/">Flash Rift</a>
+</header>
+
+<main>
+  <h1 class="rise"><span><i>Which one do</i></span><span><i>you have?</i></span></h1>
+  <fieldset id="devices">
+    <legend class="sr">Device</legend>
+      <label>
+        <input type="radio" name="device" id="sticks3" value="sticks3" checked>
+        <svg viewBox="0 0 120 120" aria-hidden="true"><use href="../icons.svg#sticks3"/></svg>
+        <span><b>M5StickS3</b><small>M5Stack</small></span>
+      </label>
+      <label>
+        <input type="radio" name="device" id="cplus2" value="cplus2">
+        <svg viewBox="0 0 120 120" aria-hidden="true"><use href="../icons.svg#cplus2"/></svg>
+        <span><b>M5StickC Plus2</b><small>M5Stack</small></span>
+      </label>
+      <label>
+        <input type="radio" name="device" id="tembed" value="tembed">
+        <svg viewBox="0 0 120 120" aria-hidden="true"><use href="../icons.svg#tembed"/></svg>
+        <span><b>T-Embed CC1101</b><small>LilyGO, also Plus</small></span>
+      </label>
+  </fieldset>
+
+  <section class="panel" aria-label="Buttons">
+    <div class="keys" data-for="sticks3">
+      <svg viewBox="0 0 120 120" aria-hidden="true"><rect x="37" y="8" width="46" height="104" rx="9"/><rect x="45" y="19" width="30" height="50" rx="2.5"/><rect class="key" data-key="front" x="50" y="82" width="20" height="6" rx="3"/><path class="key" data-key="side" d="M87 60V74"/></svg>
+      <dl>
+        <div data-keys="front" data-how=""><dt>Next</dt><dd>Blue button, short</dd></div>
+        <div data-keys="side" data-how=""><dt>Previous</dt><dd>Side button, short</dd></div>
+        <div data-keys="front" data-how="hold"><dt>Select</dt><dd>Blue button, hold</dd></div>
+        <div data-keys="side" data-how="hold"><dt>Back</dt><dd>Side button, hold</dd></div>
+      </dl>
+    </div>
+    <div class="keys" data-for="cplus2">
+      <svg viewBox="0 0 120 120" aria-hidden="true"><rect x="36" y="8" width="48" height="104" rx="5"/><rect x="44" y="17" width="32" height="54" rx="2"/><path class="key" data-key="front" d="M46 99V86a5 5 0 0 1 5-5H69a5 5 0 0 1 5 5V99Z"/><path class="key" data-key="power" d="M32 26V38"/><path class="key" data-key="side" d="M88 52V64"/></svg>
+      <dl>
+        <div data-keys="side" data-how=""><dt>Next</dt><dd>Side button</dd></div>
+        <div data-keys="power" data-how=""><dt>Previous</dt><dd>Power button</dd></div>
+        <div data-keys="front" data-how=""><dt>Select</dt><dd>M5 button</dd></div>
+        <div data-keys="power side" data-how=""><dt>Back</dt><dd>Power and side button together</dd></div>
+      </dl>
+    </div>
+    <div class="keys" data-for="tembed">
+      <svg viewBox="0 0 120 120" aria-hidden="true"><rect x="6" y="34" width="108" height="52" rx="10"/><rect x="15" y="43" width="54" height="34" rx="2.5"/><g class="key" data-key="wheel"><circle cx="91" cy="60" r="15"/><path d="M91 48V52"/></g><circle class="key" data-key="press" cx="91" cy="60" r="6"/></svg>
+      <dl>
+        <div data-keys="wheel" data-how="right"><dt>Next</dt><dd>Turn the wheel right</dd></div>
+        <div data-keys="wheel" data-how="left"><dt>Previous</dt><dd>Turn the wheel left</dd></div>
+        <div data-keys="press" data-how=""><dt>Select</dt><dd>Press the wheel</dd></div>
+        <div data-keys="" data-how=""><dt>Back</dt><dd>Back button</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section>
+    <h2>Flashing</h2>
+    <details id="not-found"><summary>My device isn’t in the list</summary><div><p data-for="sticks3">Hold the reset button for about 2 seconds until the green LED blinks. Then press Flash again.</p><p data-for="cplus2">Try another USB cable, some only charge. If that doesn’t help, install the CH9102 driver from M5Stack.</p><p data-for="tembed">Hold BOOT, tap RST, release BOOT. Then press Flash again.</p><p>Plug it straight into the computer, without a hub.</p></div></details>
+    <details id="browser"><summary>The page says my browser can’t flash</summary><div><p>Use Chrome or Edge on a computer. Firefox and Safari can’t flash over USB, and phones can’t either.</p></div></details>
+    <details id="dark"><summary>The screen stays dark after flashing</summary><div><p data-for="sticks3">Press the reset button once.</p><p data-for="cplus2">Press the power button.</p><p data-for="tembed">Press reset once.</p></div></details>
+    <details id="backup"><summary>Flashing keeps failing</summary><div><p>Install the file by hand instead:</p><ol><li>Download the file for your device from the <a href="https://github.com/Scharfzahn/rift/releases/latest">latest release</a>: <span data-for="sticks3"><code>Rift-M5StickS3.bin</code></span><span data-for="cplus2"><code>Rift-M5StickCPlus2.bin</code></span><span data-for="tembed"><code>Rift-TEmbed-CC1101.bin</code></span></li><li>Open <a href="https://www.espboards.dev/tools/program/">espboards.dev</a> in Chrome or Edge and connect your device.</li><li>Add the file and set its flash address to <code>0x0</code>.</li><li>Start, wait until it’s done, then reset the device.</li></ol></div></details>
+    <details id="erase"><summary>Do I lose my files when I update?</summary><div><p>Yes. Flashing erases saved settings and files on the device. Download what you want to keep with the WebUI first. Files on an SD card stay.</p></div></details>
+    <details id="bruce"><summary>How do I go back to Bruce or Momentum?</summary><div><p>Flash their .bin file the same way. Rift doesn’t lock anything.</p></div></details>
+  </section>
+
+  <section>
+    <h2>Using Rift</h2>
+    <details id="webui"><summary>How do I get files onto the device?</summary><div><ol><li>On the device, open Files, then WebUI.</li><li>If it opens its own network, connect to <b>RiftNet</b> with the password <b>riftportal</b>.</li><li>Open <b>http://rift.local</b> or the address on the screen.</li><li>Log in as <b>admin</b> with the password <b>Rift</b>.</li></ol><p>Your own infrared files go into the folder <code>/RiftIR</code>.</p></div></details>
+    <details id="databases"><summary>It says “IR databases missing”</summary><div><p>This can happen when you install Rift through Launcher on a T-Embed. Put the databases on the SD card:</p><ol><li>Download <a href="../firmware/Rift-SD-Card.zip" download>Rift-SD-Card.zip</a> and unpack it.</li><li>Copy the folder <code>RiftIR</code> to the top level of the card.</li><li>Insert the card and restart the device.</li></ol><p>On a stick, flash Rift again with the <a href="../flash/">flash page</a>.</p></div></details>
+    <details id="read"><summary>Can it read infrared codes?</summary><div><p data-for="sticks3">Yes, under Remote, IR Read. This fix is new and not yet tested on the device with Rift.</p><p data-for="cplus2">Not on its own. The Plus2 has no infrared receiver, so you need an external module.</p><p data-for="tembed">It should, under Remote, IR Read. Rift hasn’t been tested on a real T-Embed yet.</p></div></details>
+    <details id="badusb"><summary>Does BadUSB work over the cable?</summary><div><p data-for="sticks3">Yes, under Keys, BadUSB.</p><p data-for="cplus2">No, the Plus2 can’t act as a USB keyboard. Use Bad BLE under Keys, which works over Bluetooth, or an external module.</p><p data-for="tembed">Yes, under Keys, BadUSB. Rift hasn’t been tested on a real T-Embed yet.</p></div></details>
+    <details id="rf"><summary>Where is the RF menu?</summary><div><p data-for="sticks3">Under Modules, RF. The stick has no radio for this, so you need an add-on module.</p><p data-for="cplus2">Under Modules, RF. The stick has no radio for this, so you need an add-on module.</p><p data-for="tembed">In the main menu. The CC1101 radio is built in.</p></div></details>
+  </section>
+
+  <p class="more">Something else? <a href="https://github.com/Scharfzahn/rift/issues">Ask on GitHub</a> and say which device you have.</p>
+</main>
+</body>
+</html>
