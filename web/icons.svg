@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="wordmark" viewBox="0 0 120 40">
+    <g transform="translate(9 0) skewX(-12)" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M6 35V5H19a8.500 8.500 0 0 1 0 17H6M18 22 27 35M42 5V35M57 35V5H75M57 20H72M83 5H105M94 5V35"/>
+    </g>
+  </symbol>
+  <symbol id="sticks3" viewBox="0 0 120 120">
+    <g fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="37" y="8" width="46" height="104" rx="9"/>
+      <rect x="45" y="19" width="30" height="50" rx="2.500"/>
+      <rect x="48" y="80" width="24" height="17" rx="6"/>
+      <path d="M87 36V50"/>
+    </g>
+  </symbol>
+  <symbol id="cplus2" viewBox="0 0 120 120">
+    <g fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="36" y="8" width="48" height="104" rx="5"/>
+      <rect x="44" y="17" width="32" height="54" rx="2"/>
+      <path d="M46 99V86a5 5 0 0 1 5-5H69a5 5 0 0 1 5 5V99Z"/>
+      <path d="M32 26V38M88 52V64"/>
+    </g>
+  </symbol>
+  <symbol id="tembed" viewBox="0 0 120 120">
+    <g fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="6" y="34" width="108" height="52" rx="10"/>
+      <rect x="15" y="43" width="54" height="34" rx="2.500"/>
+      <circle cx="91" cy="60" r="15"/><circle cx="91" cy="60" r="6"/>
+    </g>
+  </symbol>
+</svg>

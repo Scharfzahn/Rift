@@ -3,95 +3,157 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rift – Flash</title>
-<meta name="description" content="Flash the latest Rift firmware onto your M5StickS3, M5StickC Plus2 or T-Embed CC1101, right from the browser.">
+<title>Rift – Firmware for M5Stick and T-Embed</title>
+<meta name="description" content="Rift is custom firmware for the M5StickS3, M5StickC Plus2 and T-Embed CC1101: Bruce and Momentum S3 combined in one animated interface.">
 <meta name="theme-color" content="#ff6a13">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="vendor/onest.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
-<script src="vendor/spark-md5-3.0.2.js" defer></script>
-<script src="portal.js" type="module"></script>
-<script src="flash.js" type="module"></script>
+<link rel="stylesheet" href="home.css">
+<script src="transition.js"></script>
+<script src="home.js" type="module"></script>
 </head>
-<body data-state="idle">
+<body>
 
-<header>
-  <a class="logo" href="https://github.com/Scharfzahn/rift" aria-label="Rift on GitHub">
-    <svg viewBox="0 0 120 40" aria-hidden="true"><use href="#wordmark"/></svg>
-  </a>
-  <a class="release" id="release" href="https://github.com/Scharfzahn/rift/releases/latest">Latest release</a>
-</header>
+<div class="hero" id="hero">
+  <div class="stage">
+    <header>
+      <a class="logo" href="./" aria-label="Rift home">
+        <svg viewBox="0 0 120 40" aria-hidden="true"><use href="icons.svg#wordmark"/></svg>
+      </a>
+      <nav>
+        <a href="#menu">Menu</a>
+        <a href="#remote">Remote</a>
+        <a href="#colors">Colors</a>
+        <a href="https://github.com/Scharfzahn/rift">GitHub</a>
+      </nav>
+    </header>
+    <div class="intro">
+      <div>
+        <h1 class="rise"><span><i>New firmware</i></span><span><i>for M5Stick</i></span><span><i>and T-Embed.</i></span></h1>
+        <p>Rift combines Bruce and Momentum S3 in one animated menu: infrared, WiFi, Bluetooth, games and scripts.</p>
+        <a class="button" href="flash/">Flash Rift</a>
+      </div>
+      <div class="hole" id="hole"></div>
+    </div>
+    <canvas id="rift" aria-hidden="true"></canvas>
+    <svg class="mark" id="mark" viewBox="0 0 120 40" aria-hidden="true">
+      <g transform="translate(9 0) skewX(-12)">
+        <path pathLength="1" d="M6 35V5H19a8.500 8.500 0 0 1 0 17H6M18 22 27 35"/>
+        <path pathLength="1" d="M42 5V35"/>
+        <path pathLength="1" d="M57 35V5H75M57 20H72"/>
+        <path pathLength="1" d="M83 5H105M94 5V35"/>
+      </g>
+    </svg>
+  </div>
+</div>
 
 <main>
-  <section class="portal" aria-hidden="true">
-    <canvas id="portal"></canvas>
-    <svg class="ring" viewBox="0 0 100 100"><circle id="ring" cx="50" cy="50" r="48.4" pathLength="100"/></svg>
-    <div class="core">
-      <svg class="art art-none" viewBox="0 0 120 40"><use href="#wordmark"/></svg>
-      <svg class="art art-sticks3" viewBox="0 0 120 120"><use href="#sticks3"/></svg>
-      <svg class="art art-cplus2" viewBox="0 0 120 120"><use href="#cplus2"/></svg>
-      <svg class="art art-tembed" viewBox="0 0 120 120"><use href="#tembed"/></svg>
-      <div class="art art-percent"><span id="percent">0</span><small>%</small></div>
-      <svg class="art art-done" viewBox="0 0 120 120"><path d="M30 63 52 84 92 40"/></svg>
+<section class="menu" id="menu">
+  <h2>Try the menu.<br>The buttons work.</h2>
+  <div class="tour">
+    <div class="holder">
+      <div class="stick" id="stick" role="group" aria-label="Rift on an M5StickS3">
+        <button class="side" id="side" aria-label="Side button: previous"></button>
+        <button class="screen" id="screen" aria-label="Open"><canvas></canvas></button>
+        <button class="m5" id="m5" aria-label="M5 button: next">M5</button>
+      </div>
+      <p id="hint" role="status">M5: next, hold to open. Side button: previous, hold to go back.</p>
     </div>
-  </section>
+    <ol class="rows" id="rows">
+      <li><h3>Play</h3><p>Snake, Dice, Casino and a flashlight.</p></li>
+      <li><h3>Remote</h3><p>Universal remotes, TV-B-Gone and your own IR files. The M5StickS3 and T-Embed can also read new codes.</p></li>
+      <li><h3>WiFi</h3><p>Connect, access point, scans, attacks, Evil Portal and a sniffer.</p></li>
+      <li><h3>BLE</h3><p>Scan, spam, sniff and control media over Bluetooth.</p></li>
+      <li><h3>Keys</h3><p>BadUSB, Bad BLE, USB and Bluetooth keyboard, clicker and U2F.</p></li>
+      <li><h3>Files</h3><p>File manager on the device, upload from your browser with the WebUI.</p></li>
+      <li><h3>Scripts</h3><p>Run your own JavaScript files.</p></li>
+      <li><h3>Clock</h3><p>Clock and timer.</p></li>
+      <li><h3>Tools</h3><p>QR codes, microphone, iButton and more.</p></li>
+      <li><h3>Modules</h3><p>Add-on hardware: RF, NRF24, LoRa, FM, Ethernet, GPS, RFID and wire tools.</p></li>
+      <li><h3>Setup</h3><p>Display, sound, colors, list layout and font.</p></li>
+    </ol>
+  </div>
+  <p class="extra">On the T-Embed there is one more entry: <b>RF</b>, sub-GHz radio with the built-in CC1101.</p>
+</section>
 
-  <form class="panel" id="form">
-    <h1>Pick your device.<br>Hit flash.</h1>
+<section class="remote" id="remote">
+  <div class="in">
+    <div class="wrap">
+      <div class="say">
+        <h2><span id="signals">3,895</span> infrared signals on board.</h2>
+        <div>
+          <p>Pick a category and a command. Rift sends it for every device in the database until yours reacts. No SD card needed.</p>
+          <button class="button" id="send">Turn on the TV</button>
+          <p id="sent" role="status">324 power codes for TVs. One of them should fit.</p>
+        </div>
+      </div>
+      <div class="scene" id="scene" aria-hidden="true">
+        <div class="tv"><div><canvas id="tv"></canvas></div></div>
+        <svg class="rays" viewBox="0 0 100 100"><path d="M78 26a34 34 0 0 0 0 48M60 14a51 51 0 0 0 0 72M42 2a68 68 0 0 0 0 96"/></svg>
+        <div class="stick"><span class="side"></span><span class="screen"><canvas id="progress"></canvas></span><span class="m5">M5</span></div>
+      </div>
+      <dl class="bars">
+        <div style="--n:1020"><dt>Audio</dt><dd>1,020</dd></div>
+        <div style="--n:815"><dt>TVs</dt><dd>815</dd></div>
+        <div style="--n:611"><dt>LEDs</dt><dd>611</dd></div>
+        <div style="--n:421"><dt>Fans</dt><dd>421</dd></div>
+        <div style="--n:359"><dt>Blu-ray and DVD</dt><dd>359</dd></div>
+        <div style="--n:322"><dt>Air conditioning</dt><dd>322</dd></div>
+        <div style="--n:303"><dt>Projectors</dt><dd>303</dd></div>
+        <div style="--n:24"><dt>Monitors</dt><dd>24</dd></div>
+        <div style="--n:20"><dt>Digital signs</dt><dd>20</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
 
-    <fieldset id="devices">
-      <legend class="sr">Device</legend>
-      <label>
-        <input type="radio" name="device" value="sticks3">
-        <svg viewBox="0 0 120 120" aria-hidden="true"><use href="#sticks3"/></svg>
-        <span><b>M5StickS3</b><small>M5Stack</small></span>
-      </label>
-      <label>
-        <input type="radio" name="device" value="cplus2">
-        <svg viewBox="0 0 120 120" aria-hidden="true"><use href="#cplus2"/></svg>
-        <span><b>M5StickC Plus2</b><small>M5Stack</small></span>
-      </label>
-      <label>
-        <input type="radio" name="device" value="tembed">
-        <svg viewBox="0 0 120 120" aria-hidden="true"><use href="#tembed"/></svg>
-        <span><b><span>T-Embed</span> CC1101</b><small>LilyGO, also Plus</small></span>
-      </label>
-    </fieldset>
+<section class="colors" id="colors">
+  <div class="wrap">
+    <div class="disc" aria-hidden="true"><canvas id="boot"></canvas><svg viewBox="0 0 120 40"><use href="icons.svg#wordmark"/></svg></div>
+    <form id="palette">
+      <h2>Pick two colors.</h2>
+      <p>The whole interface follows, even the portal on the boot screen. On the device you find this under Setup, Colors.</p>
+      <fieldset><legend>Primary</legend><div data-name="pri"></div></fieldset>
+      <fieldset><legend>Secondary</legend><div data-name="sec"></div></fieldset>
+    </form>
+  </div>
+</section>
 
-    <button id="flash" disabled>Flash</button>
-    <p id="status" role="status">Flashing erases saved settings and files on the device.</p>
-    <p id="launcher">Using Launcher on a T-Embed and missing the IR databases? Unzip <a href="firmware/Rift-SD-Card.zip" download>Rift-SD-Card.zip</a> onto the top level of your SD card.</p>
-  </form>
+<section class="get" id="get">
+  <div class="in">
+    <div class="wrap">
+      <h2>Which one is yours?</h2>
+      <p>Flashing runs right in the browser. You need Chrome or Edge on a computer and a USB cable.</p>
+      <div class="cards">
+        <a href="flash/?device=sticks3">
+          <svg viewBox="0 0 120 120" aria-hidden="true"><use href="icons.svg#sticks3"/></svg>
+          <b>M5StickS3</b><span>Tested on the device</span>
+        </a>
+        <a href="flash/?device=cplus2">
+          <svg viewBox="0 0 120 120" aria-hidden="true"><use href="icons.svg#cplus2"/></svg>
+          <b>M5StickC Plus2</b><span>Builds, not yet tested on the device</span>
+        </a>
+        <a href="flash/?device=tembed">
+          <svg viewBox="0 0 120 120" aria-hidden="true"><use href="icons.svg#tembed"/></svg>
+          <b>T-Embed CC1101</b><span>Also fits the Plus. Builds, not yet tested on the device</span>
+        </a>
+      </div>
+      <footer>
+        <p>Built on <a href="https://github.com/brucedevices/firmware">Bruce</a> and <a href="https://github.com/s3-hacks/momentum-s3">Momentum S3</a>. Open source under AGPL-3.0.<br>Only use it on your own devices or with permission.</p>
+        <p><a href="https://github.com/Scharfzahn/rift">Source code</a> <a id="release" href="https://github.com/Scharfzahn/rift/releases/latest">Latest release</a></p>
+      </footer>
+    </div>
+    <svg class="sign" viewBox="0 0 120 40" aria-hidden="true">
+      <g transform="translate(9 0) skewX(-12)">
+        <path pathLength="1" d="M6 35V5H19a8.500 8.500 0 0 1 0 17H6M18 22 27 35"/>
+        <path pathLength="1" d="M42 5V35"/>
+        <path pathLength="1" d="M57 35V5H75M57 20H72"/>
+        <path pathLength="1" d="M83 5H105M94 5V35"/>
+      </g>
+    </svg>
+  </div>
+</section>
 </main>
-
-<svg class="defs" aria-hidden="true">
-  <symbol id="wordmark" viewBox="0 0 120 40">
-    <g transform="translate(9 0) skewX(-12)" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M6 35V5H19a8.500 8.500 0 0 1 0 17H6M18 22 27 35M42 5V35M57 35V5H75M57 20H72M83 5H105M94 5V35"/>
-    </g>
-  </symbol>
-  <symbol id="sticks3" viewBox="0 0 120 120">
-    <g fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round">
-      <rect x="37" y="8" width="46" height="104" rx="9"/>
-      <rect x="45" y="19" width="30" height="50" rx="2.500"/>
-      <rect x="48" y="80" width="24" height="17" rx="6"/>
-      <path d="M87 36V50"/>
-    </g>
-  </symbol>
-  <symbol id="cplus2" viewBox="0 0 120 120">
-    <g fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round">
-      <rect x="36" y="8" width="48" height="104" rx="5"/>
-      <rect x="44" y="17" width="32" height="54" rx="2"/>
-      <path d="M46 99V86a5 5 0 0 1 5-5H69a5 5 0 0 1 5 5V99Z"/>
-      <path d="M32 26V38M88 52V64"/>
-    </g>
-  </symbol>
-  <symbol id="tembed" viewBox="0 0 120 120">
-    <g fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round">
-      <rect x="6" y="34" width="108" height="52" rx="10"/>
-      <rect x="15" y="43" width="54" height="34" rx="2.500"/>
-      <circle cx="91" cy="60" r="15"/><circle cx="91" cy="60" r="6"/>
-    </g>
-  </symbol>
-</svg>
 </body>
 </html>

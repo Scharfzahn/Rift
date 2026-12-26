@@ -1,4 +1,4 @@
-import { ESPLoader, Transport } from "./vendor/esptool-js-0.7.1.js";
+import { ESPLoader, Transport } from "../vendor/esptool-js-0.7.1.js";
 
 // chip and flashSize guard against picking the wrong device: no two devices share both.
 // usb: vendor ID of the port. image: where the firmware header (0xe9) sits in the .bin.
@@ -49,7 +49,7 @@ const body = document.body, button = $("flash"), fieldset = $("devices");
 // An error whose message is meant for the user as is.
 class UserError extends Error {}
 
-const release = fetch("firmware/latest.json", { cache: "no-cache" }).then((r) => {
+const release = fetch("../firmware/latest.json", { cache: "no-cache" }).then((r) => {
   if (!r.ok) throw new Error(`latest.json: HTTP ${r.status}`);
   return r.json();
 });
@@ -76,7 +76,7 @@ function setProgress(fraction) {
 
 async function download(device) {
   const { tag, files } = await release;
-  const response = await fetch(`firmware/${device.file}?v=${encodeURIComponent(tag)}`);
+  const response = await fetch(`../firmware/${device.file}?v=${encodeURIComponent(tag)}`);
   if (!response.ok) throw new Error(`${device.file}: HTTP ${response.status}`);
   const data = new Uint8Array(await response.arrayBuffer());
   // Never write a truncated file or an error page to the device.
@@ -155,10 +155,18 @@ async function flash(device) {
   }
 }
 
-fieldset.addEventListener("change", (e) => {
-  body.dataset.device = e.target.value;
-  setState("idle", `${DEVICES[e.target.value].hint} ${ERASES}`);
-});
+function choose(id) {
+  body.dataset.device = id;
+  setState("idle", `${DEVICES[id].hint} ${ERASES}`);
+}
+fieldset.addEventListener("change", (e) => choose(e.target.value));
+
+// The device cards on the home page link here with ?device=…
+const preset = new URLSearchParams(location.search).get("device");
+if (Object.hasOwn(DEVICES, preset)) {
+  fieldset.querySelector(`[value=${preset}]`).checked = true;
+  choose(preset);
+}
 
 $("form").addEventListener("submit", async (e) => {
   e.preventDefault();

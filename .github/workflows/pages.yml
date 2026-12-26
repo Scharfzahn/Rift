@@ -1,6 +1,6 @@
-name: Flash-Seite
+name: Website
 
-# Veroeffentlicht web/ auf GitHub Pages, zusammen mit den .bin-Dateien des neuesten Releases.
+# Veroeffentlicht web/ (Startseite und /flash/) auf GitHub Pages, zusammen mit den .bin-Dateien des neuesten Releases.
 # Die Dateien muessen mit auf die Seite, weil GitHub Release-Downloads per fetch() blockiert (kein CORS).
 # Einmalig noetig: Settings -> Pages -> Source: "GitHub Actions".
 on:

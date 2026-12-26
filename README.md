@@ -7,13 +7,15 @@ Under the hood Rift combines two firmwares:
 - **[Bruce](https://github.com/brucedevices/firmware)**: WiFi, BLE, IR, BadUSB, JS interpreter, file manager, WebUI, …
 - **[Momentum S3](https://github.com/s3-hacks/momentum-s3)**: universal remotes, Bad KB, Snake, Dice, Flashlight, …
 
+**[Website](https://scharfzahn.github.io/Rift/)**: try the menu in your browser.
+
 ![Boot animation](docs/boot.gif)
 
 ## Install
 
-### [Rift flash page](https://scharfzahn.github.io/Rift/) (easiest)
+### [Rift flash page](https://scharfzahn.github.io/Rift/flash/) (easiest)
 
-[![Rift flash page](docs/flash-page.png)](https://scharfzahn.github.io/Rift/)
+[![Rift flash page](docs/flash-page.png)](https://scharfzahn.github.io/Rift/flash/)
 
 1. Open the page in **Chrome or Edge** on a computer (Firefox and Safari can't flash over USB).
 2. Plug the device in via USB. **M5StickS3:** hold the reset button for about 2 seconds until the green LED blinks.
@@ -104,7 +106,7 @@ pip install platformio esptool intelhex requests
 ./build.sh tembed   # -> dist/Rift-TEmbed-CC1101.bin
 ```
 
-Every push to `main` builds all devices on GitHub Actions and publishes a release. The flash page (`web/`) then updates itself with the new files. In a fork, set **Settings → Pages → Source** to **GitHub Actions** once.
+Every push to `main` builds all devices on GitHub Actions and publishes a release. The website with the flash page (`web/`, `web/flash/`) then updates itself with the new files. In a fork, set **Settings → Pages → Source** to **GitHub Actions** once.
 
 ## Status
 
