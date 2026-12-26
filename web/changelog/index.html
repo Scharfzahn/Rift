@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rift – Changelog</title>
+<meta name="description" content="What changed in each version of the Rift firmware.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Rift changelog">
+<meta property="og:description" content="What changed in each version of the Rift firmware.">
+<meta property="og:url" content="https://scharfzahn.github.io/Rift/changelog/">
+<meta property="og:image" content="https://scharfzahn.github.io/Rift/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Rift portal next to the words: New firmware for M5Stick and T-Embed.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ff6a13">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="changelog.css">
+<script src="../transition.js"></script>
+<script src="changelog.js" type="module"></script>
+</head>
+<body>
+
+<header>
+  <a class="logo" href="../" aria-label="Rift home">
+    <svg viewBox="0 0 120 40" aria-hidden="true"><use href="../icons.svg#wordmark"/></svg>
+  </a>
+  <a class="release" href="../flash/">Flash Rift</a>
+</header>
+
+<main>
+  <div>
+    <h1 class="rise"><span><i>What’s new</i></span><span><i>in Rift.</i></span></h1>
+
+    <!-- New version: copy an article to the top and set data-version, id, date and links. -->
+    <article id="v1.1.1" data-version="1.1.1">
+      <h2>1.1.1</h2>
+      <time datetime="2026-12-23">23 December 2026</time>
+      <ul>
+        <li><b>Fixed:</b> Logging in to the WebUI works. Before, it showed the login page again after every login.</li>
+        <li><b>Fixed:</b> Logging out of the WebUI ends the session properly.</li>
+      </ul>
+      <a href="https://github.com/Scharfzahn/rift/releases/tag/rift-202612231750-5">Release on GitHub</a>
+    </article>
+
+    <article id="v1.1" data-version="1.1">
+      <h2>1.1</h2>
+      <time datetime="2026-12-22">22 December 2026</time>
+      <ul>
+        <li><b>New:</b> Rift for the M5StickC Plus2, with hints for its three buttons. Not yet tested on the device.</li>
+        <li><b>New:</b> The <a href="../flash/">flash page</a> installs Rift right from the browser.</li>
+        <li><b>Fixed:</b> Reading infrared codes on the M5StickS3, based on work by intramov for Bruce. Not yet tested on the device with Rift.</li>
+      </ul>
+      <a href="https://github.com/Scharfzahn/rift/releases/tag/rift-202612221824-4">Release on GitHub</a>
+    </article>
+
+    <article id="v1.0" data-version="1.0">
+      <h2>1.0</h2>
+      <time datetime="2026-12-18">18 December 2026</time>
+      <ul>
+        <li><b>New:</b> The first version, for the M5StickS3 and the T-Embed CC1101 and CC1101 Plus.</li>
+        <li><b>New:</b> Portal on the boot screen, orbit main menu and Rift’s own icons and fonts.</li>
+        <li><b>New:</b> Universal remotes for nine kinds of devices, with the infrared codes built in.</li>
+        <li><b>New:</b> Snake, Dice, Casino and a flashlight.</li>
+        <li><b>New:</b> Your own two colors, two list layouts and two fonts.</li>
+      </ul>
+      <a href="https://github.com/Scharfzahn/rift/releases/tag/rift-202612181451-1">Release on GitHub</a>
+    </article>
+  </div>
+
+  <div class="disc" aria-hidden="true"><canvas></canvas><b>1.1.1</b></div>
+</main>
+</body>
+</html>

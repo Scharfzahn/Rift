@@ -59,10 +59,14 @@ nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .rows li { min-height: 32svh; display: flex; flex-direction: column; justify-content: center; opacity: .5; transform: translateX(0); transition: opacity .4s, transform .7s var(--out); }
 .rows h3 { font-size: clamp(3rem, 7.4vw, 6.5rem); font-weight: 700; letter-spacing: -.045em; line-height: 1; transform-origin: left; transition: color .4s; }
 .rows p { max-width: 26em; margin-top: 12px; font-size: 1.0625rem; }
+.play { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.play .button { padding: 12px 22px; font-size: 1.0625rem; border-radius: 14px; background: var(--orange); color: var(--ink); }
 .rows .on { opacity: 1; transform: translateX(clamp(0px, 1.6vw, 24px)); }
 .rows .on h3 { color: var(--orange); }
 .extra { font-size: clamp(1.25rem, 2.2vw, 1.75rem); line-height: 1.35; padding-bottom: 4vh; }
 .extra b { color: var(--orange); }
+
+.stick.playing .screen { touch-action: none; }
 
 /* The M5StickS3, lying on its side. Colours and proportions follow M5Stack's product photos:
    48 x 24 mm, anthracite case, blue bar as the front button, KEY2 on the long side. */

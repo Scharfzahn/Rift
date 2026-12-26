@@ -1,10 +1,11 @@
 // Draws Rift's on-device screens pixel by pixel on a canvas. A port of overlay/src/modules/rift/rift_theme.cpp
 // and rift_icons.cpp for the 240x135 display of the M5StickS3, with the same bitmap fonts.
-import { BODY, SMALL, TITLE } from "./fonts.js";
+import { BODY, SMALL, TINY, TITLE } from "./fonts.js";
 
-const W = 240, H = 135, M = 5, BAR = 30;
+export const W = 240, H = 135;
+const M = 5, BAR = 30;
 
-for (const font of [SMALL, BODY, TITLE]) {
+for (const font of [SMALL, BODY, TITLE, TINY]) {
   font.data = Uint8Array.from(atob(font.bits), (c) => c.charCodeAt(0));
   font.up = Math.max(...font.glyphs.map((g) => -g[5]));
   font.height = font.up + Math.max(...font.glyphs.map((g) => g[2] + g[5]));
@@ -25,20 +26,21 @@ export const MENU = [
 ].map(([name, about, items]) => ({ name, about, items }));
 
 // The display: one RGBA value per pixel, drawn into a small canvas and then enlarged.
-const frame = new ImageData(W, H), pixels = frame.data;
+const frame = new ImageData(W, H);
+export const pixels = frame.data;
 const panel = document.createElement("canvas");
 [panel.width, panel.height] = [W, H];
 const panelContext = panel.getContext("2d");
 
-function put(x, y, c, alpha = 1) {
+export function put(x, y, c, alpha = 1) {
   if (x < 0 || y < 0 || x >= W || y >= H) return;
   const i = (y * W + x) * 4;
   for (let k = 0; k < 3; k++) pixels[i + k] += (c[k] - pixels[i + k]) * alpha;
 }
-function fill(x, y, w, h, c) {
+export function fill(x, y, w, h, c) {
   for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) put(i, j, c);
 }
-function dot(x, y, r, c) {
+export function dot(x, y, r, c) {
   for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (i * i + j * j <= r * r + r) put(x + i, y + j, c);
 }
 function circle(x, y, r, c) {
@@ -57,7 +59,7 @@ function arc(x, y, r, ir, from, span, c) {
     }
   }
 }
-function line(x0, y0, x1, y1, w, c) {
+export function line(x0, y0, x1, y1, w, c) {
   const dx = x1 - x0, dy = y1 - y0, len = dx * dx + dy * dy || 1, r = w / 2;
   for (let y = Math.floor(Math.min(y0, y1) - r); y <= Math.max(y0, y1) + r + 1; y++) {
     for (let x = Math.floor(Math.min(x0, x1) - r); x <= Math.max(x0, x1) + r + 1; x++) {
@@ -67,7 +69,7 @@ function line(x0, y0, x1, y1, w, c) {
     }
   }
 }
-function box(x, y, w, h, r, c) {
+export function box(x, y, w, h, r, c) {
   const inside = (i, j) => {
     if (i < 0 || j < 0 || i >= w || j >= h) return false;
     const dx = Math.max(r - i, 0, i - (w - 1 - r)), dy = Math.max(r - j, 0, j - (h - 1 - r));
@@ -86,17 +88,17 @@ function measure(s, font) {
   return w;
 }
 // y is the top of the line
-function text(s, x, y, font, c, align = 0) {
-  x -= Math.floor(measure(s, font) * align);
+export function text(s, x, y, font, c, align = 0, size = 1) {
+  x -= Math.floor(measure(s, font) * size * align);
   for (let i = 0; i < s.length; i++) {
     const [offset, w, h, advance, gx, gy] = glyph(font, s, i);
     for (let k = 0; k < w * h; k++) {
-      if (font.data[offset + (k >> 3)] & (0x80 >> (k & 7))) put(x + gx + (k % w), y + font.up + gy + Math.floor(k / w), c);
+      if (font.data[offset + (k >> 3)] & (0x80 >> (k & 7))) fill(x + (gx + (k % w)) * size, y + (font.up + gy + Math.floor(k / w)) * size, size, size, c);
     }
-    x += advance;
+    x += advance * size;
   }
 }
-const CENTER = 0.5, RIGHT = 1;
+export const CENTER = 0.5, RIGHT = 1;
 
 function icon(name, cx, cy, r, pri, sec) {
   const s = r / 24, lw = Math.max(2, s * 2.3), th = Math.round(lw), P = (v) => Math.round(v * s);
@@ -288,22 +290,30 @@ function drawProgress({ sent, total }, pri, sec, dim) {
   ["Point the", "stick at your", "device."].forEach((s, i) => text(s, x, top + 12 + sh + font.height + i * (sh + 1), SMALL, dim));
 }
 
-// view: { menu: position } | { title, items, index } | { sent, total }; colors: { pri, sec } as 0..1 RGB
-export function drawScreen(canvas, view, colors) {
-  const [pri, sec] = [colors.pri, colors.sec].map((c) => c.map((v) => v * 255)), dim = sec.map((v) => v * 0.414);
-  const key = JSON.stringify([view, pri, sec]);
-  // Whole multiples of the display, so that every pixel has the same size; CSS scales it down.
-  const scale = Math.max(1, Math.ceil((canvas.clientWidth * Math.min(devicePixelRatio, 3)) / W));
-  if (canvas.width !== W * scale) [canvas.width, canvas.height] = [W * scale, H * scale];
-  else if (canvas.shown === key) return;
-  canvas.shown = key;
-
-  pixels.fill(0);
-  for (let i = 3; i < pixels.length; i += 4) pixels[i] = 255;
-  statusBar(pri, sec, dim);
+function drawView(view, pri, sec, dim) {
   if ("menu" in view) drawMenu(view.menu, pri, sec, dim);
   else if (view.items) drawSubmenu(view, pri, sec, dim);
   else drawProgress(view, pri, sec, dim);
+}
+
+// Apps take over the whole screen: app.draw(pri, sec, dim) draws, app.frame changes whenever it has to.
+// view: { menu: position } | { title, items, index } | { sent, total } | { app }; colors: { pri, sec } as 0..1 RGB
+export function drawScreen(canvas, view, colors) {
+  const [pri, sec] = [colors.pri, colors.sec].map((c) => c.map((v) => v * 255)), dim = sec.map((v) => v * 0.414);
+  const key = JSON.stringify([view.app ? view.app.frame : view, pri, sec]);
+  // Whole multiples of the display, so that every pixel has the same size; CSS scales it down.
+  const scale = Math.max(1, Math.ceil((canvas.clientWidth * Math.min(devicePixelRatio, 3)) / W));
+  if (canvas.width !== W * scale) [canvas.width, canvas.height] = [W * scale, H * scale];
+  else if (canvas.shown === key && canvas.app === view.app) return;
+  [canvas.shown, canvas.app] = [key, view.app];
+
+  pixels.fill(0);
+  for (let i = 3; i < pixels.length; i += 4) pixels[i] = 255;
+  if (view.app) view.app.draw(pri, sec, dim);
+  else {
+    statusBar(pri, sec, dim);
+    drawView(view, pri, sec, dim);
+  }
 
   panelContext.putImageData(frame, 0, 0);
   const g = canvas.getContext("2d");

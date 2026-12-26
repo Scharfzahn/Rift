@@ -7,7 +7,7 @@ Under the hood Rift combines two firmwares:
 - **[Bruce](https://github.com/brucedevices/firmware)**: WiFi, BLE, IR, BadUSB, JS interpreter, file manager, WebUI, …
 - **[Momentum S3](https://github.com/s3-hacks/momentum-s3)**: universal remotes, Bad KB, Snake, Dice, Flashlight, …
 
-**[Website](https://scharfzahn.github.io/Rift/)**: try the menu in your browser.
+**[Website](https://scharfzahn.github.io/Rift/)**: try the menu and play Snake in your browser. **[Changelog](https://scharfzahn.github.io/Rift/changelog/)**: what changed in each version.
 
 ![Boot animation](docs/boot.gif)
 

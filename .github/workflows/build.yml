@@ -12,6 +12,7 @@ on:
       - "**.md"
       - "docs/**"
       - "web/**"
+      - "tools/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 

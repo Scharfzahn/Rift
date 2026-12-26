@@ -1,4 +1,6 @@
+import { boot as bootApp } from "./boot.js";
 import { drawScreen, MENU } from "./device.js";
+import { casino, snake } from "./games.js";
 import { pointer, portal, still } from "./portal.js";
 
 const $ = (id) => document.getElementById(id);
@@ -75,6 +77,8 @@ let active = 0; // selected entry
 let position = 0; // where the orbit is right now, keeps counting past the last entry
 let target = 0;
 let sub = null; // open submenu: { title, items, index }
+let app = still.matches ? null : bootApp(); // full-screen app: boot animation or a game
+let started = still.matches; // the stick has been on screen, so it is switched on
 let scrollingTo = null; // row a button press is scrolling to
 
 function select(i) {
@@ -82,9 +86,23 @@ function select(i) {
   target += Math.round(step);
   active = i;
   sub = null;
+  if (GAMES.includes(app?.game)) quit();
   rows.forEach((row, k) => row.classList.toggle("on", k === i));
   hint.textContent = HINT;
   screen.setAttribute("aria-label", `Open ${MENU[i].name}`);
+}
+const GAMES = ["Snake", "Casino"];
+function play(game) {
+  app = Object.assign(game === "Snake" ? snake() : casino(), { game });
+  stick.classList.add("playing");
+  hint.textContent = app.hint;
+  screen.setAttribute("aria-label", game);
+}
+function quit() {
+  app = null;
+  stick.classList.remove("playing");
+  hint.textContent = sub ? sub.items[sub.index] : HINT;
+  screen.setAttribute("aria-label", `Open ${MENU[active].name}`);
 }
 rows[0].classList.add("on");
 screen.setAttribute("aria-label", `Open ${MENU[0].name}`);
@@ -109,23 +127,28 @@ watch();
 narrow.addEventListener("change", watch);
 for (const type of ["wheel", "touchmove"]) addEventListener(type, () => (scrollingTo = null), { passive: true });
 
+const goTo = (i) => {
+  if (i !== active) select(i);
+  scrollingTo = i;
+  const box = rows[i].getBoundingClientRect(), line = innerHeight * (narrow.matches ? 0.66 : 0.5);
+  scrollBy({ top: box.top + box.height / 2 - line });
+};
 const step = (by) => {
+  if (app) return app.press(by > 0 ? "next" : "prev");
   if (sub) {
     sub.index = (sub.index + by + sub.items.length) % sub.items.length;
     hint.textContent = sub.items[sub.index];
     return;
   }
-  const i = (active + by + MENU.length) % MENU.length;
-  select(i);
-  scrollingTo = i;
-  const box = rows[i].getBoundingClientRect(), line = innerHeight * (narrow.matches ? 0.66 : 0.5);
-  scrollBy({ top: box.top + box.height / 2 - line });
+  goTo((active + by + MENU.length) % MENU.length);
 };
 const back = () => {
+  if (app) return app.game ? quit() : app.press();
   sub = null;
   hint.textContent = HINT;
 };
 const open = () => {
+  if (app) return app.press("select");
   if (!sub) {
     const { name, items } = MENU[active];
     if (items) sub = { title: name, items, index: 0 };
@@ -135,6 +158,7 @@ const open = () => {
   const item = sub.items[sub.index];
   const jump = { "Universal Remotes": "remote", Colors: "colors" }[item];
   if (item === "Back" || item === "Main Menu") back();
+  else if (GAMES.includes(item)) play(item);
   else if (jump) $(jump).scrollIntoView();
   else hint.textContent = `${item} only runs on the real device.`;
 };
@@ -158,8 +182,40 @@ function press(button, short, long) {
 }
 press($("m5"), () => step(1), open);
 press($("side"), () => step(-1), back);
-screen.addEventListener("click", open);
-stick.addEventListener("keydown", (e) => {
+// In a game, a swipe on the screen steers and a tap is the blue button; otherwise a tap opens the entry.
+let from = null;
+screen.addEventListener("pointerdown", (e) => (from = [e.clientX, e.clientY]));
+screen.addEventListener("pointermove", (e) => {
+  if (!app?.game || !from) return;
+  const dx = e.clientX - from[0], dy = e.clientY - from[1];
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 16) return;
+  if (app.game === "Snake") app.press(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : dy > 0 ? "down" : "up");
+  from = [e.clientX, e.clientY];
+  screen.swiped = true;
+});
+for (const type of ["pointerup", "pointercancel", "pointerleave"]) screen.addEventListener(type, () => (from = null));
+screen.addEventListener("click", () => {
+  if (screen.swiped) screen.swiped = false;
+  else if (app?.game) app.press("next");
+  else open();
+});
+for (const button of document.querySelectorAll("[data-play]")) {
+  button.addEventListener("click", () => {
+    goTo(0);
+    sub = { title: "Play", items: MENU[0].items, index: MENU[0].items.indexOf(button.dataset.play) };
+    started = true;
+    play(button.dataset.play);
+    $("m5").focus({ preventScroll: true }); // so that space and enter press the blue button
+  });
+}
+// The keyboard works while the stick has the focus, and everywhere during a game.
+addEventListener("keydown", (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || !(app?.game ? seen.has(screen.firstElementChild) : stick.contains(e.target))) return;
+  if (app?.game && e.key.startsWith("Arrow")) {
+    e.preventDefault();
+    if (!e.repeat) app.press(e.key.slice(5).toLowerCase());
+    return;
+  }
   const action = { ArrowRight: () => step(1), ArrowDown: () => step(1), ArrowLeft: () => step(-1), ArrowUp: () => step(-1), Escape: back }[e.key];
   if (!action) return;
   e.preventDefault();
@@ -190,12 +246,18 @@ function transmit(dt) {
 }
 
 // ---------------------------------------------------------------- one loop for the small screens
-const small = [[screen.firstElementChild, () => sub ?? { menu: position }], [$("progress"), () => ({ sent: Math.floor(sent), total: TOTAL })]];
+const small = [[screen.firstElementChild, () => (app ? { app } : (sub ?? { menu: position }))], [$("progress"), () => ({ sent: Math.floor(sent), total: TOTAL })]];
 const seen = new Set();
 const sight = new IntersectionObserver((entries) => {
   for (const e of entries) seen[e.isIntersecting ? "add" : "delete"](e.target);
 });
 small.forEach(([canvas]) => sight.observe(canvas));
+// The stick boots when it is properly in view for the first time.
+new IntersectionObserver(([e], observer) => {
+  if (!e.isIntersecting) return;
+  observer.disconnect();
+  started = true;
+}, { threshold: 0.7 }).observe(screen);
 
 let last = 0;
 function loop(now) {
@@ -207,6 +269,8 @@ function loop(now) {
   if (Math.abs(position - target) < 0.002) position = target;
   transmit(dt);
   if (seen.has(screen.firstElementChild)) {
+    if (app && started) app.tick(dt * 1000);
+    if (app?.done) app = null;
     const [x, y] = pointer(dt);
     stick.style.setProperty("--ry", `${x * 12}deg`);
     stick.style.setProperty("--rx", `${-y * 12}deg`);
