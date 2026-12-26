@@ -1,6 +1,3 @@
-@font-face { font-family: Orbitron; src: url(vendor/orbitron.woff2) format("woff2"); font-display: swap; }
-@font-face { font-family: "DejaVu Sans"; src: url(vendor/dejavu-sans.woff2) format("woff2"); font-display: swap; }
-
 :root { --pad: clamp(20px, 3vw, 40px); --out: cubic-bezier(.16, 1, .3, 1); }
 html { scroll-behavior: smooth; }
 body { display: block; padding: 0; overflow-x: clip; background: var(--ink); }
@@ -55,7 +52,7 @@ nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
    WebGL canvas makes Chromium cut off the wrong end of the canvas. */
 .menu { color: var(--cream); padding-top: 12vh; position: relative; margin-top: -42svh; }
 .menu > h2, .tour, .extra { max-width: 1240px; margin-inline: auto; }
-.tour { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: clamp(32px, 5vw, 80px); }
+.tour { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: clamp(24px, 4vw, 56px); }
 .holder { order: 2; position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; justify-content: center; gap: 32px; perspective: 1200px; }
 .holder p { min-height: 3em; text-align: center; }
 .rows { list-style: none; padding: 34svh 0; }
@@ -67,29 +64,34 @@ nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .extra { font-size: clamp(1.25rem, 2.2vw, 1.75rem); line-height: 1.35; padding-bottom: 4vh; }
 .extra b { color: var(--orange); }
 
-/* The stick, lying on its side: 240x135 screen, M5 button in front, side button on top */
+/* The M5StickS3, lying on its side. Colours and proportions follow M5Stack's product photos:
+   48 x 24 mm, anthracite case, blue bar as the front button, KEY2 on the long side. */
 .stick {
-  position: relative; width: 100%; aspect-ratio: 2.12; container-type: inline-size; border-radius: 9cqw;
+  position: relative; width: 100%; aspect-ratio: 2; container-type: inline-size; border-radius: 6cqw;
   transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
 }
 .stick::before {
-  content: ""; position: absolute; inset: 0; border-radius: 5.5cqw; pointer-events: none;
-  background: linear-gradient(#ff8a3d, #ff6a13 22%, #f05a06 88%, #b83f00);
-  box-shadow: inset 0 0 0 .35cqw #ffa468, 0 5cqw 9cqw #0008;
+  content: ""; position: absolute; inset: 0; border-radius: 5cqw; pointer-events: none;
+  background: linear-gradient(#5b5b5e, #4b4b4e 7%, #464649 90%, #2f2f32);
+  box-shadow: inset 0 0 0 .3cqw #626266, inset 0 0 0 1.3cqw #434346, 0 5cqw 9cqw #0008;
+}
+.stick::after { /* USB-C end */
+  content: ""; position: absolute; z-index: -1; right: -.7%; top: 33%; width: 3%; height: 34%; border-radius: 1cqw; background: #2b2b2e;
 }
 .stick button { padding: 0; border: 0; font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .stick button:focus-visible { outline-color: var(--cream); }
-.screen { position: absolute; left: 6.5%; top: 12%; width: 67.5%; height: 76%; display: grid; place-items: center; background: #000; border-radius: 2.6cqw; box-shadow: 0 0 0 .5cqw #8f3203; }
-.screen canvas { display: block; width: 96%; aspect-ratio: 240 / 135; }
+.screen { position: absolute; left: 9.5%; top: 18.6%; width: 55.8%; height: 62.8%; background: #000; border-radius: .7cqw; box-shadow: 0 0 0 .5cqw #38383b, 0 .7cqw 0 .3cqw #59595c; }
+.screen canvas { display: block; width: 100%; aspect-ratio: 240 / 135; border-radius: .5cqw; }
 .m5 {
-  position: absolute; right: 6%; top: 27%; width: 15.5%; height: 46%; display: grid; place-items: center; border-radius: 4cqw;
-  background: linear-gradient(#ff8a3d, #ff7420); box-shadow: 0 0 0 .45cqw #b84303, 0 1.2cqw 1.6cqw #7a2a0088, inset 0 .3cqw 0 #ffb27e; color: var(--ink) !important;
-  font-weight: 700 !important; font-size: 4.4cqw !important; transition: transform .12s, box-shadow .12s;
+  position: absolute; left: 74%; top: 29%; width: 4%; height: 42%; border-radius: 2cqw;
+  background: linear-gradient(90deg, #2bb0f7, #0b93e6 45%, #0577c4); box-shadow: 0 0 0 .4cqw #2c2c2f, .5cqw .9cqw 1.2cqw #0007;
+  transition: transform .12s, filter .12s;
 }
-.side { position: absolute; z-index: -1; left: 17%; top: -3.4%; width: 15%; height: 8%; border-radius: 1.4cqw 1.4cqw 0 0; background: #ffa468; transition: transform .12s; }
-.stick .side::after { content: ""; position: absolute; inset: -26px -14px -4px; } /* larger touch target */
-.m5:active, .m5.down { transform: scale(.94); box-shadow: 0 0 0 .45cqw #b84303, inset 0 .4cqw 1cqw #7a2a0088; }
-.side:active, .side.down { transform: translateY(30%); }
+.stick .m5::after { content: ""; position: absolute; inset: -18% -240%; } /* larger touch target */
+.side { position: absolute; z-index: -1; left: 53%; top: -1.8%; width: 14%; height: 7%; border-radius: 1cqw 1cqw 0 0; background: #6a6a6e; transition: transform .12s; }
+.stick .side::after { content: ""; position: absolute; inset: -26px -14px -4px; }
+.m5:active, .m5.down { transform: scale(.9); filter: brightness(.8); }
+.side:active, .side.down { transform: translateY(20%); }
 
 /* Sections that open out of the one before */
 .remote { background: var(--ink); padding: 0; }
@@ -105,7 +107,7 @@ nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
 #sent { margin-top: 14px; min-height: 3em; }
 .scene { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(40px, .3fr) minmax(0, .85fr); align-items: center; gap: clamp(8px, 2vw, 28px); margin: clamp(32px, 6vh, 72px) 0 clamp(48px, 9vh, 104px); }
 .scene .stick { z-index: 0; }
-.scene .stick::before { box-shadow: inset 0 0 0 .35cqw #ffa468, 0 4cqw 6cqw #b8430344; }
+.scene .stick::before { box-shadow: inset 0 0 0 .3cqw #626266, inset 0 0 0 1.3cqw #434346, 0 4cqw 6cqw #1a0a0340; }
 .tv { position: relative; padding: 2.2%; background: var(--ink); border-radius: clamp(10px, 1.6vw, 22px); margin-bottom: 9%; }
 .tv::before { content: ""; position: absolute; left: 22%; right: 22%; top: 100%; height: 11%; background: linear-gradient(var(--ink), var(--ink)) 50% 0 / 26% 62% no-repeat, linear-gradient(var(--ink), var(--ink)) 50% 100% / 100% 38% no-repeat; }
 .tv::after { content: ""; position: absolute; right: 3%; bottom: 1%; width: 5px; height: 5px; border-radius: 50%; background: var(--orange); }

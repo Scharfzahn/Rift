@@ -214,7 +214,6 @@ function loop(now) {
   for (const [canvas, view] of small) if (seen.has(canvas)) drawScreen(canvas, view(), colors);
 }
 requestAnimationFrame(loop);
-for (const font of ["23px Orbitron", "12px 'DejaVu Sans'"]) document.fonts.load(font);
 
 // ---------------------------------------------------------------- numbers and release date
 const signals = $("signals"), all = 3895;
