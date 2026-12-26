@@ -27,7 +27,9 @@ p { text-wrap: pretty; }
 
 /* Hero: scrolling flies through the portal, like the end of the boot animation. */
 .hero { height: 280svh; background: var(--orange); }
-.stage { position: sticky; top: 0; height: 100svh; min-height: 520px; overflow: hidden; display: flex; flex-direction: column; padding: var(--pad); }
+/* As high as the screen without the browser's bars, so that nothing shows below it once they shrink;
+   the padding keeps the content above them. */
+.stage { position: sticky; top: 0; height: 100lvh; min-height: 520px; overflow: hidden; display: flex; flex-direction: column; padding: var(--pad); padding-bottom: calc(var(--pad) + 100lvh - 100svh); }
 nav { display: flex; gap: clamp(16px, 2.4vw, 36px); }
 nav a { text-decoration: none; border-radius: 4px; }
 nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
@@ -207,7 +209,7 @@ footer a { text-underline-offset: 4px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .hero { height: 100svh; min-height: 520px; }
+  .hero { height: 100lvh; min-height: 520px; }
   .menu { margin-top: 0; }
   .sending .rays path { opacity: 1; }
 }

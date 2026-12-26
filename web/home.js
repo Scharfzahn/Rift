@@ -27,6 +27,8 @@ const mix = (a, b, t) => a + (b - a) * t;
     mark.style.transform = `translate(${x + mx * 0.05 * r}px, ${y + my * 0.05 * r}px) scale(${size / 300}) translate(-50%, -50%)`;
     mark.style.opacity = clamp((4.5 - grown) / 3);
     mark.style.visibility = grown > 4.5 ? "hidden" : "";
+    // iPhones also show the page below the stage, behind their floating bar
+    hero.style.background = r * 0.9 > Math.hypot(w, h) / 2 ? "var(--ink)" : "";
     // Covered by the portal: not clickable or focusable any more
     intro.style.visibility = head.style.visibility = p > 0.62 ? "hidden" : "";
     return { x, y, r, power: age < 1.2 ? 1 : clamp(p * 2.2), haze: calm ** 2, shift: [mx * 0.05 * calm, my * 0.05 * calm] };

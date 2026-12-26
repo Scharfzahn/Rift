@@ -53,8 +53,8 @@ summary::after { transform: rotate(90deg); }
 details::details-content { height: 0; overflow: clip; transition: height .45s cubic-bezier(.16, 1, .3, 1), content-visibility .45s allow-discrete; }
 details[open]::details-content { height: auto; }
 details > div { padding: 0 24px 24px; max-width: 46em; font-size: 1.0625rem; }
-details p + p, details p + ol, details ol + p { margin-top: 10px; }
-ol { padding-left: 1.4em; display: grid; gap: 6px; }
+details p + p, details p + :is(ol, ul), details :is(ol, ul) + p { margin-top: 10px; }
+ol, details ul { padding-left: 1.4em; display: grid; gap: 6px; }
 code { font: 600 .9375em ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
 details a, .more a { text-underline-offset: 4px; }
 .more { margin-top: clamp(40px, 8vh, 80px); font-size: clamp(1.25rem, 2.2vw, 1.75rem); font-weight: 650; line-height: 1.35; }
