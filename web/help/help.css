@@ -57,7 +57,10 @@ details p + p, details p + :is(ol, ul), details :is(ol, ul) + p { margin-top: 10
 ol, details ul { padding-left: 1.4em; display: grid; gap: 6px; }
 code { font: 600 .9375em ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
 details a, .more a { text-underline-offset: 4px; }
-.more { margin-top: clamp(40px, 8vh, 80px); font-size: clamp(1.25rem, 2.2vw, 1.75rem); font-weight: 650; line-height: 1.35; }
+.more p { font-size: 1.1875rem; }
+.discord { display: inline-block; margin: 24px 0 16px; padding: 18px 34px; border-radius: 18px; background: var(--ink); color: var(--cream); font-size: 1.25rem; font-weight: 700; text-decoration: none; transition: background .3s, color .3s, transform .4s cubic-bezier(.16, 1, .3, 1); }
+.discord:hover { background: #fff; color: var(--ink); }
+.discord:active { transform: scale(.96); }
 
 @media (max-width: 700px) {
   fieldset { gap: 8px; }
